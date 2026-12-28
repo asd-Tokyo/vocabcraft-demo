@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import {ArenaAudio,audioFlags} from './arena-audio.mjs';
+import {initialGame} from './arena-core.mjs';
+let osc=0,started=0,stopped=0,downloads=0;
+const param=()=>({value:0,setTargetAtTime(n){this.value=n},setValueAtTime(n){this.value=n},exponentialRampToValueAtTime(n){this.value=n}});
+const node=()=>({gain:param(),frequency:param(),threshold:param(),ratio:param(),connect(){},disconnect(){},start(){started++},stop(){stopped++}});
+globalThis.AudioContext=class{constructor(){this.currentTime=0;this.state='suspended'} async resume(){this.state='running'}createGain(){return node()}createDynamicsCompressor(){return node()}createOscillator(){osc++;return node()}createBufferSource(){return node()}async decodeAudioData(){return {duration:40}}};
+globalThis.fetch=async()=>{downloads++;return {ok:true,arrayBuffer:async()=>new ArrayBuffer(4)}};
+const g=(settings={})=>initialGame({u:{name:'Player',joined:1}},1000,settings);
+assert.deepEqual(audioFlags(g()),{effects:true,bgm:true});
+assert.deepEqual(audioFlags(g({effectsEnabled:false,bgmEnabled:false})),{effects:false,bgm:false});
+const a=new ArenaAudio();
+await a.unlock();assert.equal(downloads,0);
+a.setGame(g({effectsEnabled:false,bgmEnabled:true}));a.setMode('world');await a.loading;assert.equal(downloads,1);assert.ok(a.track?.loop);
+assert.equal(a.music.gain.value,.17);a.setMode('quiz');assert.equal(a.music.gain.value,.045);
+a.play('gold');assert.equal(osc,0);a.toggle('effects');assert.equal(a.allowed('effects'),false);
+a.setGame(g({effectsEnabled:true,bgmEnabled:false}));assert.equal(a.track,null);assert.equal(a.music.gain.value,0);
+for(const type of ['gold','silver','copper','quiz','correct','wrong','red','blue','catch','build','dig','jump','land','incoming','sent','near','duel','freeze','victory','finish']){const before=osc;a.play(type);assert.ok(osc>before,type)}
+a.toggle('effects');const before=osc;a.play('gold');assert.equal(osc,before);a.toggle('effects');
+a.setGame(g());assert.ok(a.track);assert.equal(downloads,1);
+a.setHidden(true);assert.equal(a.track,null);a.play('correct');assert.equal(osc,before);
+a.setHidden(false);assert.ok(a.track);a.reset();assert.equal(a.track,null);assert.equal(a.mode,'idle');
+console.log('Audio: defaults, all 4 settings combinations, local mute, teacher OFF enforcement, loop, ducking, 20 distinct cues, hide and reset pass.');
