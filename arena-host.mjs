@@ -1,9 +1,9 @@
-import {parseArenaCSV,initialGame,stepClock,applyAction,sortedPlayers,totalScore,buildBonus,escapeCSV,shuffle,MAX} from './arena-core.mjs?v=20';
-import {validNickname} from './arena-expansion.mjs?v=20';
-import {firebase,access,roomCode,grantTeacher,revokeTeacher} from './arena-network.mjs?v=20';
+import {parseArenaCSV,initialGame,stepClock,applyAction,sortedPlayers,totalScore,buildBonus,escapeCSV,shuffle,MAX} from './arena-core.mjs?v=21';
+import {validNickname} from './arena-expansion.mjs?v=21';
+import {firebase,access,roomCode,grantTeacher,revokeTeacher} from './arena-network.mjs?v=21';
 const $=id=>document.getElementById(id),say=s=>$('msg').textContent=s;
-let f,r,code='',members={},positions={},requests={},game=null,sessions={},deck=[],source=[],subs=[],timer=null,busy=false,stopRequested=false,ticking=false,unlocked=false,resultSaved=false,deckError='',importTouched=false,defaultSource=[],membersLoaded=false;
-const ready=fetch('arena-sample.csv?v=20').then(r=>{if(!r.ok)throw Error('サンプルCSVを取得できません');return r.text()}).then(s=>{defaultSource=parseArenaCSV(s);if(!importTouched){source=defaultSource;showDeck('標準問題')}}).catch(e=>{if(!importTouched){deckError=e.message;$('deckInfo').textContent='標準問題の読込失敗：'+deckError;say(deckError)}});
+let f,r,code='',members={},positions={},requests={},game=null,sessions={},deck=[],source=[],subs=[],timer=null,busy=false,stopRequested=false,ticking=false,unlocked=false,resultSaved=false,deckError='',importTouched=false,defaultSource=[],membersLoaded=false,starting=false;
+const ready=fetch('arena-sample.csv?v=21').then(r=>{if(!r.ok)throw Error('サンプルCSVを取得できません');return r.text()}).then(s=>{defaultSource=parseArenaCSV(s);if(!importTouched){source=defaultSource;showDeck('標準問題')}}).catch(e=>{if(!importTouched){deckError=e.message;$('deckInfo').textContent='標準問題の読込失敗：'+deckError;say(deckError)}});
 const showDeck=name=>$('deckInfo').textContent=name+'：'+source.length+'問';
 const copy=x=>JSON.parse(JSON.stringify(x));
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -33,12 +33,15 @@ function render(){
 }
 function updatePositions(v){const next=v||{},result={};for(const [uid,pos] of Object.entries(next)){const old=positions[uid],dx=old?pos.x-old.x:0,dz=old?pos.z-old.z:0,n=Math.hypot(dx,dz);result[uid]={...pos,...(n>.12?{hx:dx/n,hz:dz/n}:old&&Number.isFinite(old.hx)?{hx:old.hx,hz:old.hz}:{})}}positions=result}
 function watch(p,fn){subs.push(r.watch(p,fn,e=>say('同期エラー：'+e.message)))}
+function lobbyRosterData(members){const sorted=Object.entries(members).sort((a,b)=>a[1].joined-b[1].joined||a[0].localeCompare(b[0]));const names={};for(const [i,[,m]] of sorted.slice(0,MAX).entries())names['p'+String(i).padStart(2,'0')]=String(m.name).slice(0,18)||'参加者';return {count:sorted.length,...(sorted.length?{names}:{})}}
+function publishLobbyRoster(){if(!r||!code||game||starting)return;const scope=code;return r.set('lobbyRoster',lobbyRosterData(members)).catch(e=>{if(code===scope&&!game&&!starting)say('参加者一覧の同期エラー：'+e.message)})}
+
 async function create(){
  if(!unlocked)throw Error('教員パスワードが必要です');await ready;f=await firebase();const candidate=roomCode(),candidateRef=access(f,candidate),now=f.now();try{await candidateRef.set('meta',{owner:f.uid,created:now,expires:now+7200000,open:true})}catch(e){if(String(e.message).toLowerCase().includes('permission')){unlocked=false;showLocked('認証の有効期限が切れました。再入力してください。');}throw e}code=candidate;r=candidateRef;
  // Demo rooms end if the host disconnects; erase their transient learning records.
  try{await f.d.onDisconnect(r.ref('')).remove()}catch(err){await r.remove('');code='';r=null;throw Error('データ削除の準備ができなかったためルームを終了しました。')}
- $('room').hidden=false;$('code').textContent=code;$('studentLink').href='arena.html?v=20&room='+code;$('create').disabled=true;
- membersLoaded=false;watch('members',v=>{members=v||{};membersLoaded=true;render()});watch('positions',updatePositions);watch('requests',v=>requests=v||{});say('ルームを作成しました。');timer=setInterval(tick,150);
+ $('room').hidden=false;$('code').textContent=code;$('studentLink').href='arena.html?v=21&room='+code;$('create').disabled=true;
+ membersLoaded=false;watch('members',v=>{members=v||{};membersLoaded=true;render();publishLobbyRoster()});watch('positions',updatePositions);watch('requests',v=>requests=v||{});say('ルームを作成しました。');timer=setInterval(tick,150);
 }
 async function ejectMember(uid,expected){
  if(!unlocked||!code||!r||busy||game||!membersLoaded||!members[uid]||!eq(members[uid],expected))return;
@@ -61,12 +64,12 @@ async function start(){
  const blueCount=Number($('blueCount').value),redCount=Number($('redCount').value);if($('monsterEnabled').value==='on'&&blueCount+redCount>4)throw Error('青鬼と赤鬼は合計4体までです。');
  // Seal admission before reading the final roster. If a participant joins between the
  // initial check and this write, the final snapshot includes them.
- try{const existing=await r.get('game');if(existing){const stored=await r.get('private/deck');if(Array.isArray(stored)&&stored.length)deck=stored;game=existing;sessions=await r.get('sessions')||{};members=m;resultSaved=false;say('大会の開始状態を同期しました。');render();return}await r.update({'meta/open':false});
+ starting=true;try{const existing=await r.get('game');if(existing){const stored=await r.get('private/deck');if(Array.isArray(stored)&&stored.length)deck=stored;game=existing;sessions=await r.get('sessions')||{};members=m;resultSaved=false;say('大会の開始状態を同期しました。');render();return}await r.update({'meta/open':false});
  m=await r.get('members')||{};if(!Object.keys(m).length||Object.keys(m).length>MAX)throw Error('参加人数は1〜40人です。');
  if(Object.values(m).some(v=>!validNickname(v.name)))throw Error('ニックネーム形式を確認してください。');const latestDuplicate=duplicateRoster(m);if(latestDuplicate)throw Error(latestDuplicate);
  deck=shuffle(source);const next=initialGame(m,f.now(),{minutes,batchSize:Number($('batch').value),exploreMs:seconds*1000,manualReturn:$('returnMode').value==='manual',quizStartMode:$('quizStartMode').value,rankMode:$('rankMode').value,expansion:true,worldVersion:2,encounters:true,freezeEnabled:$('freezeEnabled').value==='on',monsterEnabled:$('monsterEnabled').value==='on',blueCount,redCount,duelEnabled:$('duelEnabled').value==='on',shopEnabled:$('shopEnabled').value==='on',eventsEnabled:$('eventsEnabled').value==='on',sabotage:$('sabotage').value==='on'});
- await r.update({'meta/open':false,game:next,'private/deck':deck});game=next;members=m;sessions={};resultSaved=false;stopRequested=false;say('大会開始！');render()
- }catch(e){try{const remote=await r.get('game');if(remote){const stored=await r.get('private/deck');if(Array.isArray(stored)&&stored.length)deck=stored;game=remote;members=m;sessions=await r.get('sessions')||{};resultSaved=false;say('大会の開始状態を同期しました。');render();return}await r.update({'meta/open':true})}catch(syncError){throw Error('開始状態を確認できません。通信状態を確認してから再試行してください：'+syncError.message)}throw e}
+ await r.update({'meta/open':false,game:next,'private/deck':deck,lobbyRoster:null});game=next;members=m;sessions={};resultSaved=false;stopRequested=false;say('大会開始！');render()
+ }catch(e){try{const remote=await r.get('game');if(remote){const stored=await r.get('private/deck');if(Array.isArray(stored)&&stored.length)deck=stored;game=remote;members=m;sessions=await r.get('sessions')||{};resultSaved=false;say('大会の開始状態を同期しました。');render();return}await r.update({'meta/open':true})}catch(syncError){throw Error('開始状態を確認できません。通信状態を確認してから再試行してください：'+syncError.message)}throw e}finally{starting=false;if(!game)publishLobbyRoster()}
 }
 function diff(old,next,oldS,nextS){
  const out={};for(const k of ['status','generation','lootWave','nextLoot','event','eventIndex','nextEvent'])if(!eq(old[k],next[k]))out['game/'+k]=next[k]??null;
@@ -100,7 +103,7 @@ run('useStandard',async()=>{importTouched=true;await ready;if(!defaultSource.len
 $('stop').onclick=()=>{stopRequested=true;$('stop').disabled=true;say('大会終了処理中…');tick()};
 $('copy').onclick=async()=>{await navigator.clipboard.writeText($('studentLink').href);say('生徒用URLをコピーしました')};
 $('download').onclick=()=>{const rows=[['順位','ニックネーム','総合得点','累計獲得','クイズ獲得','探索獲得','建築点','所持','正解数','回答数','拾ったコイン数','現存建築数','相手撤去数','宝箱','鉱脈','連続正解'],...sortedPlayers(game?.players,game?.rankMode).map(([uid,p],i)=>[i+1,p.name,totalScore(p),p.earned,p.quizEarned||0,p.fieldEarned||0,buildBonus(p),p.coins,p.correct,p.attempts,p.picked,p.built,p.removed,p.treasures||0,p.mined||0,p.streak||0])];const url=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(row=>row.map(escapeCSV).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='VocabCraft_Arena_'+code+'.csv';a.click();if(game?.status==='finished'){resultSaved=true;render()}setTimeout(()=>URL.revokeObjectURL(url),5000)};
-run('delete',async()=>{if(game?.status==='playing')throw Error('先に大会を終了してください');if(!confirm(game?.status==='finished'&&!resultSaved?'成績CSVをまだ保存していません。このルームと成績データを削除しますか？':'このルームと成績データを削除しますか？'))return;await r.remove('');await f.d.onDisconnect(r.ref('')).cancel().catch(()=>{});clearInterval(timer);for(const unsub of subs)unsub();subs=[];game=null;resultSaved=false;stopRequested=false;sessions={};requests={};positions={};members={};membersLoaded=false;code='';$('room').hidden=true;say('ルームを削除しました。')});
+run('delete',async()=>{if(game?.status==='playing')throw Error('先に大会を終了してください');if(!confirm(game?.status==='finished'&&!resultSaved?'成績CSVをまだ保存していません。このルームと成績データを削除しますか？':'このルームと成績データを削除しますか？'))return;await r.remove('');await f.d.onDisconnect(r.ref('')).cancel().catch(()=>{});clearInterval(timer);for(const unsub of subs)unsub();subs=[];game=null;resultSaved=false;stopRequested=false;starting=false;sessions={};requests={};positions={};members={};membersLoaded=false;code='';$('room').hidden=true;say('ルームを削除しました。')});
 $('explore').onchange=()=>{const custom=$('explore').value==='free';$('customExploreLabel').hidden=!custom;$('quizStartMode').disabled=custom&&Number($('customExplore').value)===0};$('customExplore').oninput=()=>$('explore').onchange();$('explore').onchange();
 function updateMonsterCounts(){const enabled=$('monsterEnabled').value==='on',sum=Number($('blueCount').value)+Number($('redCount').value);$('blueCount').disabled=!enabled;$('redCount').disabled=!enabled;if(enabled&&sum>4)say('青鬼・赤鬼は合計4体までにしてください。');else if($('msg').textContent.includes('合計4体'))say('');}
 $('monsterEnabled').onchange=updateMonsterCounts;$('blueCount').onchange=updateMonsterCounts;$('redCount').onchange=updateMonsterCounts;updateMonsterCounts();
