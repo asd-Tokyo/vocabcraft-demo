@@ -1,6 +1,7 @@
+import {flightActive,KNOCKBACK_MS} from './arena-motion.mjs?v=22';
 // Arena 3.7 — host-authoritative encounter events. No additional Firebase paths
 // or client-writable game state. Existing pick/answer request channels are reused.
-export const RULES=Object.freeze({freezeMs:5000,freezeCooldown:30000,shopGuardMs:8000,shopGuardCooldown:30000,monsterInterval:30000,monsterMs:15000,monsterHP:3,monsterReward:15,monsterPenalty:5,monsterSpeed:3.4,redSpeed:4.1,monsterMax:4,monsterTick:250,monsterScale:2,chaseMs:3000,approachMs:5000,nearRange:5.5,restMs:1200,lastTargetMs:4000,escapeRange:23,catchRange:1.55,turnRate:1.9,ballRange:12,ballMax:3,duelMs:15000,offerMs:8000,duelWin:15,duelOther:3,duelCooldown:30000,pairCooldown:60000,resultMs:4000,encounterCap:30});
+export const RULES=Object.freeze({freezeMs:5000,freezeCooldown:30000,shopGuardMs:8000,shopGuardCooldown:30000,monsterInterval:60000,monsterMs:15000,monsterHP:3,monsterReward:15,monsterPenalty:5,monsterSpeed:3.4,redSpeed:4.1,monsterMax:4,monsterTick:250,monsterScale:2,chaseMs:3000,approachMs:5000,nearRange:5.5,restMs:1200,lastTargetMs:4000,escapeRange:23,catchRange:1.55,turnRate:1.9,ballRange:12,ballMax:3,duelMs:15000,offerMs:8000,duelWin:15,duelOther:3,duelCooldown:30000,pairCooldown:60000,resultMs:4000,encounterCap:30});
 const WORDS=['a glass of water','I like English','take a picture','go to school','read a book','play the piano','a beautiful day','see you tomorrow','my favorite food','a new idea','open the window','in the morning','have a good time','a walk in the park','listen to music','learn a new word'];
 const SPOTS=[[-23,0],[-16,-17],[-9,4],[-3,-12],[4,7],[12,-17],[21,-2],[24,15],[-23,20],[-8,17],[6,20],[18,17],[-16,-23],[0,-23],[17,-23],[25,-25],[-24,-6],[24,4]];
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -10,7 +11,7 @@ export function turnToward(current,target,maxTurn){if(!Number.isFinite(current))
 const norm=s=>String(s??'').trim().toLowerCase().replace(/\s+/g,' ');
 export const duelFor=(g,uid)=>Object.values(g?.encounter?.duels||{}).find(d=>(d.a===uid||d.b===uid)&&d.phase!=='done');
 export const duelActive=(g,uid)=>duelFor(g,uid)?.phase==='active';
-const canExplore=(g,s,uid,now,buffer=0)=>!!g.players[uid]&&!s[uid]&&!duelActive(g,uid)&&g.players[uid].nextAt>now+buffer;
+const canExplore=(g,s,uid,now,buffer=0)=>!!g.players[uid]&&!flightActive(g.players[uid],now)&&!s[uid]&&!duelActive(g,uid)&&g.players[uid].nextAt>now+buffer;
 const frozen=(p,now)=>(p?.effects?.freeze||0)>now;
 export const shopGuardActive=(p,now,pos)=>!!p?.shopGuard&&p.shopGuard.until>now&&!!pos&&Math.hypot(pos.x-p.shopGuard.x,pos.y-p.shopGuard.y,pos.z-p.shopGuard.z)<=.85;
 export function clearShopGuard(p){if(p?.shopGuard?.until){p.shopGuard.until=0;return true}return false}
@@ -21,10 +22,11 @@ function say(e,now,text){e.serial=(e.serial||0)+1;e.notice={seq:e.serial,text,un
 const count=(v,fallback)=>Number.isInteger(v)?Math.max(0,Math.min(3,v)):fallback;
 export function monsterCounts(settings={}){const blue=count(settings.blueCount,1),red=Math.min(count(settings.redCount,1),RULES.monsterMax-blue);return {blue,red}}
 export const activeMonsters=g=>Object.values(g?.encounter?.monsters||{});
+export function monsterInterval(settings={}){return [45000,60000,90000,120000,150000].includes(settings.monsterInterval)?settings.monsterInterval:RULES.monsterInterval}
 export function encountersInitial(now,settings){
  if(!settings.encounters)return null;
  const {blue,red}=monsterCounts(settings);
- return {freezeEnabled:settings.freezeEnabled!==false,monsterEnabled:settings.monsterEnabled!==false&&blue+red>0,blueCount:blue,redCount:red,duelEnabled:settings.duelEnabled!==false,nextItemAt:now,nextMonsterAt:now+RULES.monsterInterval,freezeReadyAt:0,serial:0,wave:0,duelSerial:0,items:{},duels:{},pairCooldown:{},monsters:{},caught:{}}
+ return {freezeEnabled:settings.freezeEnabled!==false,monsterEnabled:settings.monsterEnabled!==false&&blue+red>0,blueCount:blue,redCount:red,duelEnabled:settings.duelEnabled!==false,nextItemAt:now,monsterInterval:monsterInterval(settings),nextMonsterAt:now+monsterInterval(settings),freezeReadyAt:0,serial:0,wave:0,duelSerial:0,items:{},duels:{},pairCooldown:{},monsters:{},caught:{}}
 }
 function spawnItems(g,e,now,walkable){
  const items=e.items??={};for(const [id,item] of Object.entries(items))if(item.until<=now)delete items[id];
@@ -37,9 +39,9 @@ function spawnItems(g,e,now,walkable){
  e.nextItemAt=now+12000;
 }
 function spawnMonster(g,s,e,now,positions,walkable){
- e.nextMonsterAt=now+RULES.monsterInterval;if(!e.monsterEnabled)return;
+ e.nextMonsterAt=now+monsterInterval(e);if(!e.monsterEnabled)return;
  const candidates=Object.entries(positions).filter(([uid,p])=>recent(p,now)&&canExplore(g,s,uid,now)&&!frozen(g.players[uid],now)&&!shopGuardActive(g.players[uid],now,p));
- if(!candidates.length)return;
+ if(!candidates.length){e.nextMonsterAt=now+2000;return;}
  e.wave=(e.wave||0)+1;e.monsters={};e.caught={};
  const colors=[...Array(e.blueCount||0).fill('blue'),...Array(e.redCount||0).fill('red')];
  for(let i=0;i<colors.length;i++){
@@ -132,8 +134,8 @@ export function tickEncounters(g,s,now,positions={},ctx={}){
     if(now>=(m.steerUntil||0)){m.steerHeading=escape;m.steerUntil=now+1000;}
     m.roamHeading=escape;m.roamUntil=now+1800;
    }
-   for(const [id,p] of targets){if(e.caught[id]||dist(p,m)>RULES.catchRange||Math.abs(p.y-m.y)>2.1)continue;e.caught[id]=true;if(m.target===id){m.lastTarget=id;m.avoidUntil=now+RULES.lastTargetMs;m.target='';m.nearSince=0;m.restUntil=now+RULES.restMs}const pl=g.players[id],lost=Math.min(RULES.monsterPenalty,pl.coins);pl.coins-=lost;
-    const dst=safe(p.x+(p.x>=m.x?5:-5),p.z+5);pl.warp={seq:'caught'+m.id+id,x:dst.x,y:dst.y,z:dst.z};const name=m.color==='red'?'赤鬼':'青鬼';pl.feedback=name+'に捕まった！ −'+lost+'コイン';say(e,now,pl.name+' さんが'+name+'に捕まった！')}
+   for(const [id,p] of targets){if(e.caught[id]||!canExplore(g,s,id,now,KNOCKBACK_MS+1000)||g.end<=now+KNOCKBACK_MS+1000||dist(p,m)>RULES.catchRange||Math.abs(p.y-m.y)>2.1)continue;e.caught[id]=true;if(m.target===id){m.lastTarget=id;m.avoidUntil=now+RULES.lastTargetMs;m.target='';m.nearSince=0;m.restUntil=now+RULES.restMs}const pl=g.players[id],lost=Math.min(RULES.monsterPenalty,pl.coins);pl.coins-=lost;
+    const dst=ctx.knockback?.(p,m);if(dst)pl.warp={seq:'caught'+m.id+id,...dst,flight:true,at:now,ms:KNOCKBACK_MS};else{const v=safe(p.x+(p.x>=m.x?5:-5),p.z+5);pl.warp={seq:'caught'+m.id+id,x:v.x,y:v.y,z:v.z}};const name=m.color==='red'?'赤鬼':'青鬼';pl.feedback=name+'に捕まった！ −'+lost+'コイン';say(e,now,pl.name+' さんが'+name+'に捕まった！')}
   }dirty=true
  }
  return dirty

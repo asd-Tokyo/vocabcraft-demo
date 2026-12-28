@@ -1,7 +1,8 @@
-import {encountersInitial,tickEncounters,encounterAction,duelActive,duelFor,RULES,shopGuardActive,clearShopGuard} from './arena-encounters.mjs?v=21';
-import {parseCSV,csvRows,grade,normalize,shuffle,escapeCSV} from './engine.mjs?v=21';
-import {SHOP,PADS,FIELD_CAP,active,distance,mineKind,expansionInitial,spawnLoot,tickExpansion,fieldAward,resetField,awardQuiz,lootPosition} from './arena-expansion.mjs?v=21';
-import {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell,trampolineLaunch} from './arena-world.mjs?v=21';
+import {chooseKnockback,flightActive} from './arena-motion.mjs?v=22';
+import {encountersInitial,tickEncounters,encounterAction,duelActive,duelFor,RULES,shopGuardActive,clearShopGuard} from './arena-encounters.mjs?v=22';
+import {parseCSV,csvRows,grade,normalize,shuffle,escapeCSV} from './engine.mjs?v=22';
+import {SHOP,PADS,FIELD_CAP,active,distance,mineKind,expansionInitial,spawnLoot,tickExpansion,fieldAward,resetField,awardQuiz,lootPosition} from './arena-expansion.mjs?v=22';
+import {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell,trampolineLaunch} from './arena-world.mjs?v=22';
 export {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell};
 export const availablePads=g=>isNewWorld(g)?[...PADS,...trampolines(g)]:PADS;
 export {duelActive,duelFor};
@@ -106,7 +107,7 @@ export function finishQuestion(game,uid,s,deck,at,answer,timeout=false){
 export function stepClock(game,sessions,deck,now,positions={}){
  if(game.status!=='playing')return false;
  if(now>=game.end){game.status='finished';for(const uid of Object.keys(sessions))sessions[uid]=null;return true}
- let changed=tickExpansion(game,now);if(game.encounter)changed=tickEncounters(game,sessions,now,positions,{walkable:(g,x,z)=>terrainBounds(x,-1,z,g)&&worldTerrainSolid(g,x,-1,z)&&!worldSolid(g,x,0,z)&&!worldSolid(g,x,1,z),monsterWalkable:(g,x,z)=>{for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){const a=x+dx,b=z+dz;if(!terrainBounds(a,-1,b,g)||!worldTerrainSolid(g,a,-1,b)||[0,1,2,3].some(y=>worldSolid(g,a,y,b)))return false}return true},safe:(x,z)=>safeRespawn(game.holes,game.blocks,x,z,game)})||changed;
+ let changed=tickExpansion(game,now);if(game.encounter)changed=tickEncounters(game,sessions,now,positions,{walkable:(g,x,z)=>terrainBounds(x,-1,z,g)&&worldTerrainSolid(g,x,-1,z)&&!worldSolid(g,x,0,z)&&!worldSolid(g,x,1,z),monsterWalkable:(g,x,z)=>{for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){const a=x+dx,b=z+dz;if(!terrainBounds(a,-1,b,g)||!worldTerrainSolid(g,a,-1,b)||[0,1,2,3].some(y=>worldSolid(g,a,y,b)))return false}return true},safe:(x,z)=>safeRespawn(game.holes,game.blocks,x,z,game),knockback:(p,m)=>chooseKnockback(game,p,m,worldSolid,worldTerrainSolid,worldLimits,trampolineCell)})||changed;
  for(const [uid,p] of Object.entries(game.players)){let s=sessions[uid];if(duelActive(game,uid))continue;
   if(s?.phase==='question'&&now>s.deadline+300){sessions[uid]=finishQuestion(game,uid,s,deck,now,'',true);changed=true;continue}
   if(s?.phase==='feedback'&&now>=s.advanceAt){if(game.manualReturn)continue;if(s.step<s.total){sessions[uid]=beginQuestion(game,uid,deck,now,s.step+1,s)}else{returnToExploration(game,sessions,uid,Math.min(now,s.advanceAt))}changed=true;continue}
@@ -139,6 +140,7 @@ export function applyAction(game,sessions,deck,uid,req,pos,now,random=Math.rando
   sessions[uid].advanceAt=Math.max(received+feedbackDelay(game,sessions[uid].ok),now+(sessions[uid].ok?300:1000));
   return true
  }
+ if(flightActive(p,now))return fail('吹き飛ばされている間は操作できません');
  if(req.op==='next'){
   if(!s&&freeExploration(game)&&req.id==='free'&&now<game.end){sessions[uid]=beginQuestion(game,uid,deck,now);return true}
   if(s?.phase==='ready'&&s.id===req.id&&game.quizStartMode==='key'&&req.at>=s.readyAt&&now<game.end){sessions[uid]=beginQuestion(game,uid,deck,now);return true}
