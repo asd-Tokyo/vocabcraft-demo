@@ -1,4 +1,4 @@
-# VocabCraft Arena 3.6 — Public Demo
+# VocabCraft Arena 3.7 — Public Demo
 英語学習と3Dブロック建築・対戦を組み合わせた一般公開デモです。
 - ゲーム（個人練習・ルーム参加）：`arena.html`
 - 教員用ルーム作成：`arena-host.html`（デモPIN **00000**）
@@ -13,3 +13,6 @@
 
 ## 配備
 GitHub Pages でルートディレクトリから配備。専用の Firebase Spark プロジェクトで Web app を登録し、Anonymous Authentication を有効化。Realtime Database作成後、`database.rules.json` を **専用プロジェクトの全ルール**として貼り付け、`firebase-config.js` の専用設定に反映。教室プロジェクトからデータ移行は不要／禁止。Firebase JavaScript SDK v11.10.0 は公式 CDN、Apache-2.0。
+
+## 3.7の改善
+水色の自分の土地（4×4）をミニマップのMY印・距離と矢印で案内。ショップを開くと鬼から最大8秒保護（再使用30秒、閉じる・移動・購入・クイズ開始で解除）。記述は正解30コイン、4択のみ速答最大5コイン。大会終了後、CSV保存を案内します。

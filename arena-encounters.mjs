@@ -1,6 +1,6 @@
-// Arena 3.6 — host-authoritative encounter events. No additional Firebase paths
+// Arena 3.7 — host-authoritative encounter events. No additional Firebase paths
 // or client-writable game state. Existing pick/answer request channels are reused.
-export const RULES=Object.freeze({freezeMs:5000,freezeCooldown:30000,monsterInterval:30000,monsterMs:15000,monsterHP:3,monsterReward:15,monsterPenalty:5,monsterSpeed:3.4,redSpeed:4.1,monsterMax:4,monsterTick:250,monsterScale:2,chaseMs:3000,approachMs:5000,nearRange:5.5,restMs:1200,lastTargetMs:4000,escapeRange:23,catchRange:1.55,turnRate:1.9,ballRange:12,ballMax:3,duelMs:15000,offerMs:8000,duelWin:15,duelOther:3,duelCooldown:30000,pairCooldown:60000,resultMs:4000,encounterCap:30});
+export const RULES=Object.freeze({freezeMs:5000,freezeCooldown:30000,shopGuardMs:8000,shopGuardCooldown:30000,monsterInterval:30000,monsterMs:15000,monsterHP:3,monsterReward:15,monsterPenalty:5,monsterSpeed:3.4,redSpeed:4.1,monsterMax:4,monsterTick:250,monsterScale:2,chaseMs:3000,approachMs:5000,nearRange:5.5,restMs:1200,lastTargetMs:4000,escapeRange:23,catchRange:1.55,turnRate:1.9,ballRange:12,ballMax:3,duelMs:15000,offerMs:8000,duelWin:15,duelOther:3,duelCooldown:30000,pairCooldown:60000,resultMs:4000,encounterCap:30});
 const WORDS=['a glass of water','I like English','take a picture','go to school','read a book','play the piano','a beautiful day','see you tomorrow','my favorite food','a new idea','open the window','in the morning','have a good time','a walk in the park','listen to music','learn a new word'];
 const SPOTS=[[-23,0],[-16,-17],[-9,4],[-3,-12],[4,7],[12,-17],[21,-2],[24,15],[-23,20],[-8,17],[6,20],[18,17],[-16,-23],[0,-23],[17,-23],[25,-25],[-24,-6],[24,4]];
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -12,6 +12,9 @@ export const duelFor=(g,uid)=>Object.values(g?.encounter?.duels||{}).find(d=>(d.
 export const duelActive=(g,uid)=>duelFor(g,uid)?.phase==='active';
 const canExplore=(g,s,uid,now,buffer=0)=>!!g.players[uid]&&!s[uid]&&!duelActive(g,uid)&&g.players[uid].nextAt>now+buffer;
 const frozen=(p,now)=>(p?.effects?.freeze||0)>now;
+export const shopGuardActive=(p,now,pos)=>!!p?.shopGuard&&p.shopGuard.until>now&&!!pos&&Math.hypot(pos.x-p.shopGuard.x,pos.y-p.shopGuard.y,pos.z-p.shopGuard.z)<=.85;
+export function clearShopGuard(p){if(p?.shopGuard?.until){p.shopGuard.until=0;return true}return false}
+
 const pair=(a,b)=>[a,b].sort().join('|');
 const recent=(pos,now)=>pos&&Number.isFinite(pos.x)&&Number.isFinite(pos.y)&&Number.isFinite(pos.z)&&Math.abs(now-pos.at)<=5000;
 function say(e,now,text){e.serial=(e.serial||0)+1;e.notice={seq:e.serial,text,until:now+4200}}
@@ -35,7 +38,7 @@ function spawnItems(g,e,now,walkable){
 }
 function spawnMonster(g,s,e,now,positions,walkable){
  e.nextMonsterAt=now+RULES.monsterInterval;if(!e.monsterEnabled)return;
- const candidates=Object.entries(positions).filter(([uid,p])=>recent(p,now)&&canExplore(g,s,uid,now)&&!frozen(g.players[uid],now));
+ const candidates=Object.entries(positions).filter(([uid,p])=>recent(p,now)&&canExplore(g,s,uid,now)&&!frozen(g.players[uid],now)&&!shopGuardActive(g.players[uid],now,p));
  if(!candidates.length)return;
  e.wave=(e.wave||0)+1;e.monsters={};e.caught={};
  const colors=[...Array(e.blueCount||0).fill('blue'),...Array(e.redCount||0).fill('red')];
@@ -65,6 +68,9 @@ export function tickEncounters(g,s,now,positions={},ctx={}){
  const e=g.encounter;if(!e)return false;
  const walkable=ctx.walkable||(()=>true),monsterWalkable=ctx.monsterWalkable||walkable,safe=ctx.safe||((x,z)=>({x,y:6,z}));let dirty=false;
  e.items??={};e.duels??={};e.pairCooldown??={};
+ // Protection stays active only at the stationary shop position, with fresh shared coordinates.
+ // A stale position, movement, quiz/duel or expiry ends it without resetting cooldown.
+ for(const [uid,p] of Object.entries(g.players))if(p.shopGuard?.until&&(!recent(positions[uid],now)||!canExplore(g,s,uid,now)||!shopGuardActive(p,now,positions[uid])))dirty=clearShopGuard(p)||dirty;
  for(const [id,until] of Object.entries(e.pairCooldown))if(until<=now){delete e.pairCooldown[id];dirty=true}
  if(now>=e.nextItemAt){spawnItems(g,e,now,walkable);dirty=true}
  for(const [id,d] of Object.entries(e.duels)){
@@ -79,7 +85,7 @@ export function tickEncounters(g,s,now,positions={},ctx={}){
   if(now>=m.until){delete e.monsters[mid];dirty=true;continue}
   if(m.hp<=0||now-m.lastTick<RULES.monsterTick)continue;
   const dt=Math.min(.6,Math.max(0,(now-m.lastTick)/1000));m.lastTick=now;
-  const targets=Object.entries(positions).filter(([id,p])=>recent(p,now)&&canExplore(g,s,id,now)&&!frozen(g.players[id],now)&&!e.caught[id]&&Math.abs(p.y-m.y)<2.5).sort((a,b)=>dist(a[1],m)-dist(b[1],m));
+  const targets=Object.entries(positions).filter(([id,p])=>recent(p,now)&&canExplore(g,s,id,now)&&!frozen(g.players[id],now)&&!e.caught[id]&&!shopGuardActive(g.players[id],now,p)&&Math.abs(p.y-m.y)<2.5).sort((a,b)=>dist(a[1],m)-dist(b[1],m));
   if(dt>0){
    let selected=targets.find(([id,p])=>id===m.target&&dist(p,m)<=RULES.escapeRange);
    // Start the three-second parallel pursuit clock only after closing in.

@@ -1,7 +1,7 @@
-import {encountersInitial,tickEncounters,encounterAction,duelActive,duelFor} from './arena-encounters.mjs?v=13';
+import {encountersInitial,tickEncounters,encounterAction,duelActive,duelFor,RULES,shopGuardActive,clearShopGuard} from './arena-encounters.mjs?v=14';
 import {parseCSV,csvRows,grade,normalize,shuffle,escapeCSV} from './engine.mjs';
-import {SHOP,PADS,FIELD_CAP,active,distance,mineKind,expansionInitial,spawnLoot,tickExpansion,fieldAward,resetField,awardQuiz,lootPosition} from './arena-expansion.mjs?v=13';
-import {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell,trampolineLaunch} from './arena-world.mjs?v=13';
+import {SHOP,PADS,FIELD_CAP,active,distance,mineKind,expansionInitial,spawnLoot,tickExpansion,fieldAward,resetField,awardQuiz,lootPosition} from './arena-expansion.mjs?v=14';
+import {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell,trampolineLaunch} from './arena-world.mjs?v=14';
 export {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell};
 export const availablePads=g=>isNewWorld(g)?[...PADS,...trampolines(g)]:PADS;
 export {duelActive,duelFor};
@@ -34,7 +34,7 @@ export const explorationMs=g=>g.exploreMs??EXPLORE_MS;
 export const freeExploration=g=>g?.exploreMs===0;
 export const nextExplorationAt=(g,now)=>freeExploration(g)?g.end+1:now+explorationMs(g);
 export const feedbackDelay=g=>g?.manualReturn?1250:FEEDBACK_MS;
-export function reward(start,deadline,answeredAt){const duration=Math.max(1,deadline-start),remain=Math.max(0,Math.min(1,(deadline-answeredAt)/duration));return 30+Math.floor(5*remain)}
+export function reward(start,deadline,answeredAt,type='choice'){if(type==='text')return 30;const duration=Math.max(1,deadline-start),remain=Math.max(0,Math.min(1,(deadline-answeredAt)/duration));return 30+Math.floor(5*remain)}
 // Parkour practice platforms: low, separate from all 40 plots. Each is one block high.
 export const platforms=[];for(let i=0;i<10;i++){const x=-21+(i%5)*10,z=i<5?-21:19;for(let dx=0;dx<2;dx++)for(let dz=0;dz<2;dz++)platforms.push({x:x+dx,y:0,z:z+dz})}
 const platformKeys=new Set(platforms.map(p=>blockKey(p.x,p.y,p.z)));
@@ -90,11 +90,11 @@ export function beginQuestion(game,uid,deck,at,step=1,previous=null){
  if(game.expansion){if(step===1)p.batchCorrect=0;p.questionCount=(p.questionCount||0)+1;const queue=p.reviewQueue||[];let k=queue.findIndex(v=>v.due<=p.questionCount&&v.index!==p.lastQuestion);if(k>=0){index=queue[k].index;queue.splice(k,1);review=true}p.reviewQueue=queue;p.lastQuestion=index}
  if(!review)p.cursor=(index+1)%deck.length;const q=deck[index];
  const start=at,deadline=Math.min(game.end,at+q.seconds*1000);
- p.batch=batch;p.nextAt=0;
+ clearShopGuard(p);p.batch=batch;p.nextAt=0;
  return {phase:'question',id:'b'+batch+'q'+step,batch,step,total:game.batchSize,index,review,start,deadline,seconds:q.seconds,type:q.type,question:q.question,...(q.type==='choice'?{options:q.options}:{})}
 }
 export function finishQuestion(game,uid,s,deck,at,answer,timeout=false){
- const p=game.players[uid],q=deck[s.index],ok=!timeout&&at>=s.start&&at<=s.deadline&&grade(q,answer),value=ok?reward(s.start,game.expansion?s.start+s.seconds*1000:s.deadline,at):0;
+ const p=game.players[uid],q=deck[s.index],ok=!timeout&&at>=s.start&&at<=s.deadline&&grade(q,answer),value=ok?reward(s.start,game.expansion?s.start+s.seconds*1000:s.deadline,at,q.type):0;
  if(!timeout||game.expansion)p.attempts++;if(ok){p.correct++;p.coins+=value;p.earned+=value;p.quizEarned=(p.quizEarned||0)+value}
  if(game.expansion){p.reviewQueue=(p.reviewQueue||[]).filter(v=>v.index!==s.index);if(!ok)p.reviewQueue.push({index:s.index,due:(p.questionCount||0)+3});p.reviewQueue=p.reviewQueue.slice(-12)}
  const extra=awardQuiz(p,game,s,ok,value,at);
@@ -108,7 +108,7 @@ export function stepClock(game,sessions,deck,now,positions={}){
   if(s?.phase==='question'&&now>s.deadline+300){sessions[uid]=finishQuestion(game,uid,s,deck,now,'',true);changed=true;continue}
   if(s?.phase==='feedback'&&now>=s.advanceAt){if(game.manualReturn)continue;if(s.step<s.total){sessions[uid]=beginQuestion(game,uid,deck,now,s.step+1,s)}else{sessions[uid]=null;p.nextAt=nextExplorationAt(game,now);if(game.expansion)resetField(p)}changed=true;continue}
   if(!s&&!freeExploration(game)&&p.nextAt>0&&now>=p.nextAt){
-   if(game.quizStartMode==='key'){sessions[uid]={phase:'ready',id:'ready'+(p.batch+1),readyAt:p.nextAt};p.nextAt=0}
+   if(game.quizStartMode==='key'){sessions[uid]={phase:'ready',id:'ready'+(p.batch+1),readyAt:p.nextAt};clearShopGuard(p);p.nextAt=0}
    else sessions[uid]=beginQuestion(game,uid,deck,now);
    changed=true
   }
@@ -122,6 +122,10 @@ export function applyAction(game,sessions,deck,uid,req,pos,now,random=Math.rando
  p.ack=req.seq;p.feedback='';const fail=m=>{p.feedback=m;return true};
  if(game.status!=='playing'||req.at>game.end||req.at>now+1000)return fail('大会終了');
  const s=sessions[uid];
+ // The close command is accepted on its own even if a quiz starts concurrently.
+ // All other actions terminate protection; a shopper cannot fight, collect or build while protected.
+ if(req.op==='pick'&&req.id==='shop:guard-close'){clearShopGuard(p);return true}
+ if(!(req.op==='pick'&&req.id==='shop:guard-open'))clearShopGuard(p);
  if(req.op==='answer'&&typeof req.id==='string'&&req.id.startsWith('duel:type:'))return encounterAction(game,sessions,uid,req,null,now,positions,fail);
  if(duelActive(game,uid))return fail('タイピング対戦中です');
  if(req.op==='answer'){
@@ -143,6 +147,12 @@ export function applyAction(game,sessions,deck,uid,req,pos,now,random=Math.rando
  // is checked against the recent shared position and the claimed location.
  const rp={x:req.px,y:req.py,z:req.pz};if(!positionOk(rp,game)||!positionOk(pos,game)||Math.abs(req.at-pos.at)>5000||Math.hypot(rp.x-pos.x,rp.y-pos.y,rp.z-pos.z)>2.5)return fail('位置の同期を待ってください');
  if(req.op==='pick'){
+  if(req.id==='shop:guard-open'){
+   if(!game.shopEnabled||!game.encounter?.monsterEnabled)return fail('鬼からのショップ保護は無効です');
+   if((p.shopGuard?.readyAt||0)>now)return fail('ショップ保護は再使用待ちです');
+   p.shopGuard={until:now+RULES.shopGuardMs,readyAt:now+RULES.shopGuardCooldown,x:rp.x,y:rp.y,z:rp.z};
+   p.feedback='ショップ保護：最大8秒';return true;
+  }
   if(game.encounter&&typeof req.id==='string'&&/^(power:|duel:)/.test(req.id))return encounterAction(game,sessions,uid,req,rp,now,{...positions,[uid]:pos},fail);
   if(game.expansion&&typeof req.id==='string'&&/^(shop:|pad:|loot:)/.test(req.id))return expansionAction(game,sessions,uid,req,rp,now,positions,fail);
   let c=game.coins?.[req.id];if(!validId(req.id)||!c||!(nearCoin(rp,c)||(game.expansion&&active(p,'magnet',req.at)&&distance(rp,c)<=3&&Math.abs(rp.y+.82-c.y)<=.85)))return fail('コインはすでに取得済みか、離れています');

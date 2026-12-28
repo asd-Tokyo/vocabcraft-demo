@@ -1,13 +1,14 @@
-import {parseArenaCSV,initialGame,stepClock,applyAction,sortedPlayers,totalScore,buildBonus,escapeCSV,shuffle,MAX} from './arena-core.mjs?v=13';
-import {validNickname} from './arena-expansion.mjs?v=13';
-import {firebase,access,roomCode,grantTeacher,revokeTeacher} from './arena-network.mjs?v=13';
+import {parseArenaCSV,initialGame,stepClock,applyAction,sortedPlayers,totalScore,buildBonus,escapeCSV,shuffle,MAX} from './arena-core.mjs?v=14';
+import {validNickname} from './arena-expansion.mjs?v=14';
+import {firebase,access,roomCode,grantTeacher,revokeTeacher} from './arena-network.mjs?v=14';
 const $=id=>document.getElementById(id),say=s=>$('msg').textContent=s;
-let f,r,code='',members={},positions={},requests={},game=null,sessions={},deck=[],source=[],subs=[],timer=null,busy=false,stopRequested=false,ticking=false,unlocked=false;
+let f,r,code='',members={},positions={},requests={},game=null,sessions={},deck=[],source=[],subs=[],timer=null,busy=false,stopRequested=false,ticking=false,unlocked=false,resultSaved=false;
 const ready=fetch('arena-sample.csv').then(r=>{if(!r.ok)throw Error('サンプルCSVを取得できません');return r.text()}).then(s=>{source=parseArenaCSV(s);showDeck('標準問題')}).catch(e=>say(e.message));
 const showDeck=name=>$('deckInfo').textContent=name+'：'+source.length+'問';
 const copy=x=>JSON.parse(JSON.stringify(x));
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function render(){
+ const finished=game?.status==='finished';$('resultSaveNotice').hidden=!finished;$('resultSaveNotice').textContent=finished?(resultSaved?'成績CSVのダウンロードを開始しました。ファイルを確認してからルームを削除してください。':'大会終了：ルーム削除やタブを閉じる前に「成績CSV保存」を押してください。'):'';$('download').disabled=!game;$('download').classList.toggle('saveRecommended',finished&&!resultSaved);
  $('count').textContent=Object.keys(members).length;$('roster').replaceChildren(...Object.values(members).map(m=>{let el=document.createElement('span');el.textContent=m.name;return el}));
  $('start').disabled=busy||!!game||!Object.keys(members).length||!source.length;$('stop').disabled=busy||game?.status!=='playing';$('delete').disabled=busy||game?.status==='playing';$('import').disabled=busy||!!game;$('lockTeacher').disabled=busy||!!code;
  if(game){$('remaining').textContent=Object.keys(game.coins||{}).length;$('generation').textContent=game.generation;let sec=game.status==='finished'?0:Math.max(0,Math.ceil((game.end-f.now())/1000));$('time').textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
@@ -19,7 +20,7 @@ async function create(){
  if(!unlocked)throw Error('教員パスワードが必要です');await ready;f=await firebase();const candidate=roomCode(),candidateRef=access(f,candidate),now=f.now();try{await candidateRef.set('meta',{owner:f.uid,created:now,expires:now+7200000,open:true})}catch(e){if(String(e.message).toLowerCase().includes('permission')){unlocked=false;showLocked('認証の有効期限が切れました。再入力してください。');}throw e}code=candidate;r=candidateRef;
  // Demo rooms end if the host disconnects; erase their transient learning records.
  try{await f.d.onDisconnect(r.ref('')).remove()}catch(err){await r.remove('');code='';r=null;throw Error('データ削除の準備ができなかったためルームを終了しました。')}
- $('room').hidden=false;$('code').textContent=code;$('studentLink').href='arena.html?v=13&room='+code;$('create').disabled=true;
+ $('room').hidden=false;$('code').textContent=code;$('studentLink').href='arena.html?v=14&room='+code;$('create').disabled=true;
  watch('members',v=>{members=v||{};render()});watch('positions',updatePositions);watch('requests',v=>requests=v||{});say('ルームを作成しました。');timer=setInterval(tick,150);
 }
 async function start(){
@@ -30,7 +31,7 @@ async function start(){
  if(custom&&($('customExplore').value===''||!Number.isInteger(seconds)||seconds<0||seconds>300||(seconds>0&&seconds<10)))throw Error('自由設定は0（無制限）または10〜300秒です。');
  const blueCount=Number($('blueCount').value),redCount=Number($('redCount').value);if($('monsterEnabled').value==='on'&&blueCount+redCount>4)throw Error('青鬼と赤鬼は合計4体までです。');
  deck=shuffle(source);const next=initialGame(m,f.now(),{minutes:Number($('minutes').value),batchSize:Number($('batch').value),exploreMs:seconds*1000,manualReturn:$('returnMode').value==='manual',quizStartMode:$('quizStartMode').value,rankMode:$('rankMode').value,expansion:true,worldVersion:2,encounters:true,freezeEnabled:$('freezeEnabled').value==='on',monsterEnabled:$('monsterEnabled').value==='on',blueCount,redCount,duelEnabled:$('duelEnabled').value==='on',shopEnabled:$('shopEnabled').value==='on',eventsEnabled:$('eventsEnabled').value==='on',sabotage:$('sabotage').value==='on'});
- await r.update({'meta/open':false,game:next,'private/deck':deck});game=next;members=m;sessions={};say('大会開始！');render()
+ await r.update({'meta/open':false,game:next,'private/deck':deck});game=next;members=m;sessions={};resultSaved=false;say('大会開始！');render()
 }
 function diff(old,next,oldS,nextS){
  const out={};for(const k of ['status','generation','lootWave','nextLoot','event','eventIndex','nextEvent'])if(!eq(old[k],next[k]))out['game/'+k]=next[k]??null;
@@ -50,7 +51,7 @@ async function tick(){
  for(const [uid,req] of list)applyAction(next,q,deck,uid,req,positions[uid],now,Math.random,positions);
  if(stopRequested){next.status='finished';for(const id of Object.keys(q))q[id]=null;stopRequested=false}else stepClock(next,q,deck,now,positions);
  const updates=diff(game,next,sessions,q);if(Object.keys(updates).length){await r.update(updates);game=next;sessions=q}
- if(game.status==='finished')say('大会終了。成績CSVを保存したらルームを削除してください。');render()
+ if(game.status==='finished')say('大会終了。先に成績CSVを保存してください。');render()
  }catch(e){say('同期エラー：'+e.message)}finally{ticking=false}
 }
 function run(id,fn){$(id).onclick=async()=>{if(busy)return;busy=true;$(id).disabled=true;try{await fn()}catch(e){say(e.message)}finally{busy=false;render();if(!code)$('create').disabled=!unlocked}}}
@@ -62,9 +63,10 @@ $('lockTeacher').onclick=async()=>{if(code||busy)return;busy=true;try{await revo
 run('create',create);run('start',start);run('import',async()=>{if(game)throw Error('大会開始前に読み込んでください');const file=$('csv').files[0];if(!file||file.size>300000)throw Error('300KB以内のCSVを選択してください');source=parseArenaCSV(await file.text());if(source.length>300){source=[];showDeck('問題上限超過');throw Error('公開デモでは300問まで取り込めます')}showDeck(file.name);say('CSVを読み込みました')});
 $('stop').onclick=()=>{stopRequested=true;$('stop').disabled=true;tick()};
 $('copy').onclick=async()=>{await navigator.clipboard.writeText($('studentLink').href);say('生徒用URLをコピーしました')};
-$('download').onclick=()=>{const rows=[['順位','ニックネーム','総合得点','累計獲得','クイズ獲得','探索獲得','建築点','所持','正解数','回答数','拾ったコイン数','現存建築数','相手撤去数','宝箱','鉱脈','連続正解'],...sortedPlayers(game?.players,game?.rankMode).map(([uid,p],i)=>[i+1,p.name,totalScore(p),p.earned,p.quizEarned||0,p.fieldEarned||0,buildBonus(p),p.coins,p.correct,p.attempts,p.picked,p.built,p.removed,p.treasures||0,p.mined||0,p.streak||0])];const url=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(row=>row.map(escapeCSV).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='VocabCraft_Arena_'+code+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)};
-run('delete',async()=>{if(game?.status==='playing')throw Error('先に大会を終了してください');if(!confirm('このルームと成績データを削除しますか？'))return;await r.remove('');await f.d.onDisconnect(r.ref('')).cancel().catch(()=>{});clearInterval(timer);for(const unsub of subs)unsub();subs=[];game=null;sessions={};requests={};positions={};members={};code='';$('room').hidden=true;say('ルームを削除しました。')});
+$('download').onclick=()=>{const rows=[['順位','ニックネーム','総合得点','累計獲得','クイズ獲得','探索獲得','建築点','所持','正解数','回答数','拾ったコイン数','現存建築数','相手撤去数','宝箱','鉱脈','連続正解'],...sortedPlayers(game?.players,game?.rankMode).map(([uid,p],i)=>[i+1,p.name,totalScore(p),p.earned,p.quizEarned||0,p.fieldEarned||0,buildBonus(p),p.coins,p.correct,p.attempts,p.picked,p.built,p.removed,p.treasures||0,p.mined||0,p.streak||0])];const url=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(row=>row.map(escapeCSV).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='VocabCraft_Arena_'+code+'.csv';a.click();if(game?.status==='finished'){resultSaved=true;render()}setTimeout(()=>URL.revokeObjectURL(url),5000)};
+run('delete',async()=>{if(game?.status==='playing')throw Error('先に大会を終了してください');if(!confirm(game?.status==='finished'&&!resultSaved?'成績CSVをまだ保存していません。このルームと成績データを削除しますか？':'このルームと成績データを削除しますか？'))return;await r.remove('');await f.d.onDisconnect(r.ref('')).cancel().catch(()=>{});clearInterval(timer);for(const unsub of subs)unsub();subs=[];game=null;resultSaved=false;sessions={};requests={};positions={};members={};code='';$('room').hidden=true;say('ルームを削除しました。')});
 $('explore').onchange=()=>{const custom=$('explore').value==='free';$('customExploreLabel').hidden=!custom;$('quizStartMode').disabled=custom&&Number($('customExplore').value)===0};$('customExplore').oninput=()=>$('explore').onchange();$('explore').onchange();
 function updateMonsterCounts(){const enabled=$('monsterEnabled').value==='on',sum=Number($('blueCount').value)+Number($('redCount').value);$('blueCount').disabled=!enabled;$('redCount').disabled=!enabled;if(enabled&&sum>4)say('青鬼・赤鬼は合計4体までにしてください。');else if($('msg').textContent.includes('合計4体'))say('');}
 $('monsterEnabled').onchange=updateMonsterCounts;$('blueCount').onchange=updateMonsterCounts;$('redCount').onchange=updateMonsterCounts;updateMonsterCounts();
+window.addEventListener('beforeunload',e=>{if(game?.status==='finished'&&!resultSaved){e.preventDefault();e.returnValue=''}});
 await ready;render()
