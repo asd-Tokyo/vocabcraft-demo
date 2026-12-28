@@ -1,16 +1,41 @@
 type,question,option1,option2,option3,option4,answer,time_seconds
-choice,I (  ) tennis yesterday.,play,played,plays,playing,2,10
-text,I (  ) to school every day.（行く）, , , , ,go,20
-choice,Which word means 「図書館」?,station,hospital,library,restaurant,3,30
-text,She (  ) a book now.（読んでいる）,,,,,is reading,10
-choice,He (  ) breakfast at seven.,eat,eats,eating,eaten,2,20
-text,「重要な」を英語で。,,,,,important,30
-choice,We (  ) to the park last Sunday.,go,going,went,goes,3,10
-text,My sister (  ) English.（勉強する）,,,,,studies,20
-choice,What time (  ) you get up?,do,does,is,are,1,30
-text,「選ぶ」を英語で。,,,,,choose,10
-choice,They are (  ) soccer.,play,plays,playing,played,3,20
-text,I have two (  ).（本）,,,,,books,30
-choice,Which is a place?,quickly,beautiful,station,three,3,10
-text,「到着する」を英語で。,,,,,arrive,20
-choice,This bag is (  ) than that one.,big,bigger,biggest,more big,2,30
+choice,次の英単語の意味は？ borrow,借りる,貸す,持ってくる,買う,1,10
+choice,「宿題」を表す英単語は？,subject,homework,project,practice,2,10
+choice,A place where trains stop and people get on and off.,library,stadium,station,museum,3,20
+choice,My brother goes to the park every Sunday. He (     ) soccer there.,play,playing,plays,to play,3,10
+choice,I have to get up early tomorrow.,私は明日早く起きてもよい。,私は明日早く起きる必要がない。,私は明日早く起きなければならない。,私は昨日早く起きた。,3,20
+choice,「駅は公園の近くにあります。」を英語で。,The station is far from the park.,The station is near the park.,The station is in the park.,The station is behind the school.,2,30
+choice,次の英単語の意味は？ quiet,静かな,忙しい,明るい,危険な,1,10
+text,「自転車」を英語1語で。,,,,,bicycle|bike,20
+text,A baby cat.（英語1語）,,,,,kitten,20
+choice,We (     ) a movie last night.,watch,watched,watches,watching,2,10
+choice,She is good at drawing pictures.,彼女は絵を見るのが得意だ。,彼女は絵を描くのが苦手だ。,彼女は絵を描くのが得意だ。,彼女は絵を描きたくない。,3,20
+text,「私は犬が好きです。」を英語で。（I から始める3語）,,,,,I like dogs.|I like dogs,30
+choice,次の英単語の意味は？ village,国,駅,港,村,4,10
+choice,「月曜日」を表す英単語は？,Tuesday,Friday,Sunday,Monday,4,10
+choice,A bag that you carry on your back.,wallet,basket,suitcase,backpack,4,20
+text,"Yesterday, I (     ) a letter to my friend.（write の過去形1語）",,,,,wrote,20
+choice,May I open the window?,窓を閉めてもいいですか。,あなたは窓を開けますか。,あなたは窓を閉めましたか。,窓を開けてもいいですか。,4,20
+text,「彼は教師です。」を英語で。（He から始める）,,,,,He is a teacher.|He is a teacher|He's a teacher.|He's a teacher|He’s a teacher.|He’s a teacher,30
+choice,次の英単語の意味は？ neighbor,近所の人,店員,運転手,医師,1,10
+text,「水曜日」を英語1語で。,,,,,Wednesday,20
+text,The first meal of the day.（英語1語）,,,,,breakfast,20
+choice,Look! The children (     ) in the pool now.,is swimming,are swimming,am swimming,be swimming,2,20
+choice,It takes ten minutes to walk to school.,学校までバスで10分かかる。,学校まで歩いて20分かかる。,学校で10分間歩く。,学校まで歩いて10分かかる。,4,30
+choice,「彼らは先週、海で泳ぎました。」を英語で。,They swam in the sea last week.,They swim in the sea every week.,They will swim in the sea next week.,They went to the sea last week.,1,30
+choice,次の英単語の意味は？ careful,あわてた,有名な,注意深い,親切な,3,10
+choice,「危険な」を表す英単語は？,dangerous,safe,hungry,popular,1,10
+choice,There (     ) three apples on the table.,is,am,are,be,3,10
+choice,I will help my sister after lunch.,昼食前に妹（姉）を手伝うつもりだ。,昼食後に弟（兄）を手伝うつもりだ。,昼食後に妹（姉）を手伝うつもりだ。,昼食後に妹（姉）に手伝ってもらった。,3,30
+text,「窓を閉めてください。」を英語で。（Please で始める4語）,,,,,Please close the window.|Please close the window,30
+choice,次の英単語の意味は？ prepare,準備する,選ぶ,忘れる,終える,1,10
+text,「映画」を英語1語で。,,,,,movie|film,20
+text,I have two (     ).（child の複数形1語）,,,,,children,20
+choice,We did not find the key.,私たちは鍵を見つけた。,私たちは鍵を見つけなかった。,私たちは本を見つけなかった。,私たちは鍵を探さなかった。,2,20
+text,「今、何時ですか。」を英語で。（What で始める4語）,,,,,What time is it?|What time is it|What is the time?|What is the time,30
+choice,次の英単語の意味は？ usually,決して,ふだん,すぐに,明日,2,10
+choice,「招待する」を表す英単語は？,visit,decide,answer,invite,4,10
+choice,My bag is (     ) than yours.,heavy,heaviest,more heavier,heavier,4,20
+choice,次の英単語の意味は？ difficult,簡単な,難しい,暖かい,正しい,2,10
+text,数字の13を英語1語で。,,,,,thirteen,20
+choice,I want (     ) a new language.,to learn,learns,learning,learned,1,20
