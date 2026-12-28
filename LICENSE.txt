@@ -1,0 +1,2 @@
+Copyright (c) 2026 VocabCraft Arena author (asd-Tokyo). All rights reserved.
+Permission is granted to access and play the publicly hosted demo for non-commercial educational or personal purposes. No additional permission to reproduce, distribute, modify, or republish the project is granted without separate permission from the copyright holder, except as allowed by applicable law and GitHub's terms. Third-party components remain subject to their own licenses. No warranty.

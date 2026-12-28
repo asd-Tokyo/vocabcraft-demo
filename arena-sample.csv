@@ -1,0 +1,16 @@
+type,question,option1,option2,option3,option4,answer,time_seconds
+choice,I (  ) tennis yesterday.,play,played,plays,playing,2,10
+text,I (  ) to school every day.（行く）, , , , ,go,20
+choice,Which word means 「図書館」?,station,hospital,library,restaurant,3,30
+text,She (  ) a book now.（読んでいる）,,,,,is reading,10
+choice,He (  ) breakfast at seven.,eat,eats,eating,eaten,2,20
+text,「重要な」を英語で。,,,,,important,30
+choice,We (  ) to the park last Sunday.,go,going,went,goes,3,10
+text,My sister (  ) English.（勉強する）,,,,,studies,20
+choice,What time (  ) you get up?,do,does,is,are,1,30
+text,「選ぶ」を英語で。,,,,,choose,10
+choice,They are (  ) soccer.,play,plays,playing,played,3,20
+text,I have two (  ).（本）,,,,,books,30
+choice,Which is a place?,quickly,beautiful,station,three,3,10
+text,「到着する」を英語で。,,,,,arrive,20
+choice,This bag is (  ) than that one.,big,bigger,biggest,more big,2,30

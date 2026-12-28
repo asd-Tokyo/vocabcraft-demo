@@ -1,0 +1,112 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "arenaTeacherGrants": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['proof','issued']) && newData.child('proof').isString() && newData.child('proof').val() === '9c58095414257c57d8628cc6f1bf82a649a8a60db253344d22b7631f36636b7a' && newData.child('issued').isNumber() && newData.child('issued').val() >= now-60000 && newData.child('issued').val() <= now+5000",
+        "proof": {},
+        "issued": {},
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "arenaRooms": {
+      "$code": {
+        ".write": "auth != null && root.child('arenaRooms/'+$code+'/meta/owner').val() === auth.uid && data.exists() && !newData.exists()",
+        "meta": {
+          ".read": "auth != null && (data.child('owner').val() === auth.uid || (data.exists() && data.child('expires').val() > now))",
+          ".write": "auth != null && $code.matches(/^[A-Z2-9]{12}$/) && ((!data.exists() && newData.child('owner').val() === auth.uid && root.child('arenaTeacherGrants/'+auth.uid+'/issued').isNumber() && root.child('arenaTeacherGrants/'+auth.uid+'/issued').val() > now-7200000) || data.child('owner').val() === auth.uid)",
+          ".validate": "newData.hasChildren(['owner','created','expires','open']) && newData.child('owner').isString() && (!data.exists() || newData.child('owner').val() === data.child('owner').val()) && newData.child('created').isNumber() && newData.child('created').val() <= now+60000 && newData.child('expires').isNumber() && newData.child('expires').val() > now && newData.child('expires').val() <= now+7260000 && newData.child('open').isBoolean() && (!data.exists() || (newData.child('created').val() === data.child('created').val() && newData.child('expires').val() === data.child('expires').val()))",
+          "owner": {},
+          "created": {},
+          "expires": {},
+          "open": {},
+          "$other": {
+            ".validate": false
+          }
+        },
+        "members": {
+          ".read": "(auth != null && root.child('arenaRooms/'+$code+'/meta/owner').val() === auth.uid) && root.child('arenaRooms/'+$code+'/meta/expires').val() > now",
+          "$uid": {
+            ".read": "(auth != null && auth.uid === $uid) && root.child('arenaRooms/'+$code+'/meta/expires').val() > now",
+            ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('arenaRooms/'+$code+'/meta/open').val() === true && root.child('arenaRooms/'+$code+'/meta/expires').val() > now",
+            ".validate": "newData.hasChildren(['name','joined']) && newData.child('name').isString() && newData.child('name').val().matches(/^[A-Za-z][A-Za-z0-9]{0,17}$/) && newData.child('joined').isNumber() && newData.child('joined').val() >= now-60000 && newData.child('joined').val() <= now+60000",
+            "name": {},
+            "joined": {},
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "game": {
+          ".read": "(auth != null && (root.child('arenaRooms/'+$code+'/members/'+auth.uid).exists() || root.child('arenaRooms/'+$code+'/meta/owner').val() === auth.uid)) && root.child('arenaRooms/'+$code+'/meta/expires').val() > now",
+          ".write": "(auth != null && root.child('arenaRooms/'+$code+'/meta/owner').val() === auth.uid) && root.child('arenaRooms/'+$code+'/meta/expires').val() > now"
+        },
+        "private": {
+          ".read": "(auth != null && root.child('arenaRooms/'+$code+'/meta/owner').val() === auth.uid) && root.child('arenaRooms/'+$code+'/meta/expires').val() > now",
+          ".write": "(auth != null && root.child('arenaRooms/'+$code+'/meta/owner').val() === auth.uid) && root.child('arenaRooms/'+$code+'/meta/expires').val() > now"
+        },
+        "sessions": {
+          ".read": "(auth != null && root.child('arenaRooms/'+$code+'/meta/owner').val() === auth.uid) && root.child('arenaRooms/'+$code+'/meta/expires').val() > now",
+          ".write": "(auth != null && root.child('arenaRooms/'+$code+'/meta/owner').val() === auth.uid) && root.child('arenaRooms/'+$code+'/meta/expires').val() > now",
+          "$uid": {
+            ".read": "(auth != null && auth.uid === $uid) && root.child('arenaRooms/'+$code+'/meta/expires').val() > now"
+          }
+        },
+        "positions": {
+          ".read": "(auth != null && (root.child('arenaRooms/'+$code+'/members/'+auth.uid).exists() || root.child('arenaRooms/'+$code+'/meta/owner').val() === auth.uid)) && root.child('arenaRooms/'+$code+'/meta/expires').val() > now",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && (!newData.exists() || (root.child('arenaRooms/'+$code+'/game/players/'+$uid).exists() && root.child('arenaRooms/'+$code+'/game/status').val() === 'playing' && root.child('arenaRooms/'+$code+'/meta/expires').val() > now))",
+            ".validate": "newData.hasChildren(['x','y','z','at']) && newData.child('x').isNumber() && newData.child('x').val() >= (root.child('arenaRooms/'+$code+'/game/worldVersion').val() === 2 ? -80 : -25) && newData.child('x').val() <= (root.child('arenaRooms/'+$code+'/game/worldVersion').val() === 2 ? 80 : 25) && newData.child('y').isNumber() && newData.child('y').val() >= -5 && newData.child('y').val() <= (root.child('arenaRooms/'+$code+'/game/worldVersion').val() === 2 ? 50 : 10) && newData.child('z').isNumber() && newData.child('z').val() >= (root.child('arenaRooms/'+$code+'/game/worldVersion').val() === 2 ? -80 : -25) && newData.child('z').val() <= (root.child('arenaRooms/'+$code+'/game/worldVersion').val() === 2 ? 80 : 25) && newData.child('at').isNumber() && newData.child('at').val() >= now-5000 && newData.child('at').val() <= now+5000",
+            "x": {},
+            "y": {},
+            "z": {},
+            "at": {},
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "requests": {
+          ".read": "(auth != null && root.child('arenaRooms/'+$code+'/meta/owner').val() === auth.uid) && root.child('arenaRooms/'+$code+'/meta/expires').val() > now",
+          "$uid": {
+            ".read": "(auth != null && auth.uid === $uid) && root.child('arenaRooms/'+$code+'/meta/expires').val() > now",
+            ".write": "auth != null && auth.uid === $uid && newData.exists() && root.child('arenaRooms/'+$code+'/game/players/'+$uid).exists() && root.child('arenaRooms/'+$code+'/game/status').val() === 'playing' && root.child('arenaRooms/'+$code+'/meta/expires').val() > now && newData.child('seq').val() === root.child('arenaRooms/'+$code+'/game/players/'+$uid+'/ack').val()+1 && (!data.exists() || newData.child('seq').val() > data.child('seq').val())",
+            ".validate": "newData.hasChildren(['op','seq','at','px','py','pz']) && newData.child('op').isString() && newData.child('op').val().matches(/^(pick|place|remove|answer|next)$/) && newData.child('seq').isNumber() && newData.child('at').isNumber() && newData.child('at').val() >= now-5000 && newData.child('at').val() <= now+5000 && newData.child('px').isNumber() && newData.child('px').val() >= (root.child('arenaRooms/'+$code+'/game/worldVersion').val() === 2 ? -80 : -25) && newData.child('px').val() <= (root.child('arenaRooms/'+$code+'/game/worldVersion').val() === 2 ? 80 : 25) && newData.child('py').isNumber() && newData.child('py').val() >= -5 && newData.child('py').val() <= (root.child('arenaRooms/'+$code+'/game/worldVersion').val() === 2 ? 50 : 10) && newData.child('pz').isNumber() && newData.child('pz').val() >= (root.child('arenaRooms/'+$code+'/game/worldVersion').val() === 2 ? -80 : -25) && newData.child('pz').val() <= (root.child('arenaRooms/'+$code+'/game/worldVersion').val() === 2 ? 80 : 25) && ((newData.child('op').val() === 'pick' || newData.child('op').val() === 'next' || newData.child('op').val() === 'answer') ? (newData.child('id').isString() && newData.child('id').val().length <= 50) : (newData.child('x').isNumber() && newData.child('x').val() >= (root.child('arenaRooms/'+$code+'/game/worldVersion').val() === 2 ? -79 : -24) && newData.child('x').val() <= (root.child('arenaRooms/'+$code+'/game/worldVersion').val() === 2 ? 78 : 23) && newData.child('y').isNumber() && newData.child('y').val() >= (newData.child('op').val() === 'remove' ? -3 : 0) && newData.child('y').val() <= (root.child('arenaRooms/'+$code+'/game/worldVersion').val() === 2 ? 48 : 7) && newData.child('z').isNumber() && newData.child('z').val() >= (root.child('arenaRooms/'+$code+'/game/worldVersion').val() === 2 ? -79 : -24) && newData.child('z').val() <= (root.child('arenaRooms/'+$code+'/game/worldVersion').val() === 2 ? 78 : 23))) && (newData.child('op').val() !== 'place' || (newData.child('type').isString() && newData.child('type').val().matches(/^(wood|stone|gem)$/))) && (newData.child('op').val() !== 'answer' || (newData.child('answer').isString() && newData.child('answer').val().length > 0 && newData.child('answer').val().length <= 120))",
+            "op": {},
+            "seq": {},
+            "at": {},
+            "px": {},
+            "py": {},
+            "pz": {},
+            "id": {
+              ".validate": "newData.isString() && newData.val().length <= 50"
+            },
+            "x": {
+              ".validate": "newData.isNumber()"
+            },
+            "y": {
+              ".validate": "newData.isNumber()"
+            },
+            "z": {
+              ".validate": "newData.isNumber()"
+            },
+            "type": {
+              ".validate": "newData.isString() && newData.val().length <= 50"
+            },
+            "answer": {
+              ".validate": "newData.isString() && newData.val().length <= 120"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    }
+  }
+}

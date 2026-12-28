@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1, viewport-fit=cover"><title>VocabCraft Arena 3.6 · 一般公開デモ</title><style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#193842;color:#f6fff5;font:15px system-ui,-apple-system,"Segoe UI",sans-serif}#scene{display:block;width:100%;height:100%;touch-action:none}button,input{font:inherit}button{cursor:pointer;border:1px solid #cbe5af66;background:#183b37;color:#f0ffe7;border-radius:8px;padding:10px 13px;font-weight:bold}button:hover{background:#35654e}button:disabled{opacity:.4;cursor:default}button:focus-visible,input:focus-visible{outline:3px solid #f9cb6f}input{border-radius:8px;border:1px solid #709891;background:#0b222b;color:white;padding:13px;width:100%}.glass{background:#103039de;border:1px solid #a4d4bb66;border-radius:12px;box-shadow:0 4px 22px #081b2455;backdrop-filter:blur(5px)}#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;gap:8px;justify-content:space-between;pointer-events:none}#brand{padding:10px 15px;font-weight:900;letter-spacing:2px;font-size:19px;color:#d9f7ad}#brand small{display:block;font-size:10px;color:#a6d5cf;letter-spacing:1px}#stats{display:flex;gap:6px;align-items:center;padding:8px 12px}#stats div{min-width:58px;text-align:center}#stats small{display:block;color:#bee2d2;font-size:10px}#stats strong{font-size:19px;color:#ffe29e}#reset{pointer-events:auto}#cross{position:fixed;top:50%;left:50%;width:22px;height:22px;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(1px 1px 1px #333)}#cross:before,#cross:after{content:"";position:absolute;background:#fff;border-radius:2px}#cross:before{height:2px;width:20px;top:10px;left:1px}#cross:after{width:2px;height:20px;left:10px;top:1px}#target{position:fixed;top:calc(50% + 18px);left:50%;transform:translateX(-50%);font-size:12px;padding:5px 9px;white-space:nowrap;text-shadow:1px 1px 3px #000;pointer-events:none}#toast{position:fixed;top:90px;left:50%;transform:translateX(-50%);font-weight:bold;color:#fff1b5;background:#142c36dd;padding:9px 15px;border-radius:10px;max-width:80vw;pointer-events:none;visibility:hidden}#hotbar{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:8px;padding:8px;pointer-events:auto}#hotbar button{min-width:100px;display:flex;align-items:center;gap:8px;text-align:left;font-size:12px}#hotbar .selected{outline:3px solid #ecdf91;background:#365d3c}#hotbar i{width:24px;height:24px;background:#bc985d;border:3px solid #e2dea0aa;box-shadow:2px 3px #102f30}#hotbar button:nth-child(2) i{background:#9daab4}#hotbar button:nth-child(3) i{background:#26cbd0}#mapwrap{position:fixed;right:15px;top:90px;padding:8px;pointer-events:none}#minimap{display:block;width:155px;height:155px}#mapwrap small{font-size:10px;color:#d1e9df}#hint{position:fixed;bottom:12px;left:12px;padding:9px;font-size:12px;pointer-events:none}#leader{position:fixed;top:90px;left:12px;padding:10px;min-width:180px;pointer-events:none}#leader h4{margin:0 0 5px;color:#d9f7ad}#leader p{margin:4px 0;font-size:12px}#leader b{color:#ffe19a}#start,#quiz,#end{position:fixed;inset:0;display:grid;place-items:center;background:#142d3e9c;backdrop-filter:blur(4px);z-index:5;padding:18px}#start[hidden],#quiz[hidden],#end[hidden]{display:none}.panel{width:min(92vw,610px);padding:28px;border-radius:18px;background:#15323bef;border:1px solid #9bd3bc88;box-shadow:0 20px 60px #00172888}.panel h1{font-size:clamp(35px,7vw,60px);line-height:1.04;margin:0;color:#dcf5b3;letter-spacing:-2px}.panel h2{margin:12px 0;color:#f8ffdc;font-size:28px}.panel p{color:#d3e9e1}.primary{background:#b0ec86;color:#15372a;border:0;font-size:17px;box-shadow:0 3px #609b48}.primary:hover{background:#c4f2a7}.primary:disabled{opacity:.5}.actions{display:flex;gap:8px;margin-top:20px}.actions button{flex:1}.caption{color:#b5d2c4!important;font-size:12px}.keys{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;font-size:14px;margin:20px 0}.keys span{background:#244b4f;padding:9px;border-radius:8px}.keys b{display:block;color:#e0f7ba}.quiztop{display:flex;justify-content:space-between;color:#c6e995;font-size:13px;font-weight:800}#qbar{height:7px;background:#0b2027;margin:10px 0;border-radius:8px;overflow:hidden}#qbar div{height:100%;width:100%;background:#c0e96d;transition:width .1s linear}#choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0}#choices button{text-align:left;min-height:54px;font-size:17px}#typed{display:flex;gap:8px}#typed[hidden]{display:none}#typed input{flex:1}#message{min-height:26px;color:#fff0a5;font-weight:700}#resume{position:fixed;top:68%;left:50%;transform:translateX(-50%);background:#15343ddb;padding:10px 16px;border:1px solid #a4d4bb;color:#fff;border-radius:12px;pointer-events:auto;z-index:3}#resume[hidden]{display:none}#touch{position:fixed;inset:auto 12px 100px 12px;display:none;justify-content:space-between;pointer-events:none;z-index:2}#touch div{display:grid;grid-template-columns:repeat(3,44px);gap:5px;pointer-events:auto}#touch button{padding:8px;touch-action:none;background:#15343ddb}#touch .jump{grid-column:2/4}#touch .rightcontrols{display:flex;align-items:end}#touch .rightcontrols button{width:56px;height:56px}@media(pointer:coarse){#touch{display:flex}#hint{display:none}#hotbar{bottom:12px}#mapwrap{top:76px}#leader{display:none}}@media(max-width:700px){#hud{top:5px;left:5px;right:5px}#brand{font-size:12px;padding:7px}#brand small{font-size:8px}#stats{padding:5px;gap:2px}#stats div{min-width:40px}#stats strong{font-size:15px}#stats small{font-size:9px}#reset{font-size:11px;padding:5px}#mapwrap{top:65px;right:5px}#minimap{width:100px;height:100px}#leader{top:65px;left:5px;min-width:110px;padding:5px}#hotbar button{min-width:78px;padding:6px;gap:3px;font-size:11px}.panel{padding:18px}.keys{font-size:12px}#choices{grid-template-columns:1fr}}
+#nametags{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1}.nametag{position:absolute;transform:translate(-50%,-100%);background:#152b36e6;border:1px solid #cdeab3;border-radius:7px;padding:3px 8px;color:#fff;font-weight:750;white-space:nowrap;text-shadow:0 1px 2px #000;box-shadow:0 2px 5px #0004}#joinForm{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}#joinForm label{font-size:12px;color:#dcead8}#joinForm button,#joinStatus{grid-column:1/-1}#joinStatus{min-height:20px;font-size:13px;color:#ffe4a1}#leader{max-height:52vh;overflow:auto;pointer-events:auto}#hud,#mapwrap,#leader,#hotbar,#target,#toast{z-index:2}.panel{max-height:95vh;overflow:auto}@media(max-width:700px){#joinForm{grid-template-columns:1fr}.keys{margin:8px 0}}
+#choices button.correct{background:#a9e68c;color:#163c24;border:2px solid #e0ffb5}#choices button.wrong{background:#883a43;color:white;border:2px solid #ffb5a7}#choices button.correct:disabled,#choices button.wrong:disabled{opacity:1}#message.correct{color:#c7f9a1}#message.wrong{color:#ffb9a5}#stats div{min-width:50px}#leftCoins{color:#f8da8b}#joinStatus{white-space:pre-line}
+#rankCaption{font-weight:500;font-size:10px;color:#bbd6ce;display:block}#backToWorld[hidden]{display:none!important}
+.hud-actions{display:flex;align-items:flex-start;gap:5px;pointer-events:auto}#mobileRank[hidden],#leaveWorld[hidden],#backToWorld[hidden]{display:none!important}#touch{z-index:3}#stick{position:relative;display:block!important;width:132px;height:132px;border-radius:50%;border:2px solid #d8f5ca88;background:#12343bc9;touch-action:none;pointer-events:auto;user-select:none;box-shadow:0 4px 15px #102b3055}#stick span:not(#stickKnob){position:absolute;font-size:12px;color:#bde7bf;pointer-events:none}.stick-n{left:50%;top:7px;transform:translateX(-50%)}.stick-s{left:50%;bottom:7px;transform:translateX(-50%)}.stick-w{left:7px;top:50%;transform:translateY(-50%)}.stick-e{right:7px;top:50%;transform:translateY(-50%)}#stickKnob{position:absolute;width:48px;height:48px;left:50%;top:50%;transform:translate(-50%,-50%);border:2px solid #dcf4c8;background:#699a70;border-radius:50%;box-shadow:0 3px 10px #0e232eaa;pointer-events:none}#touch .rightcontrols{display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-end;gap:7px;pointer-events:auto}#touch .build-buttons{display:flex;gap:7px;pointer-events:auto}#touch .rightcontrols button{width:62px;height:62px;padding:5px;border:2px solid #b4d9a988;border-radius:14px;font-size:14px;line-height:1.15;touch-action:none;user-select:none}#touchJump{background:#345d4be6!important;color:#e4f5ca}#touchBuild{background:#365c3fee!important}#touchBreak{background:#693e3be0!important}#mobileHint{position:absolute;left:50%;transform:translateX(-50%);bottom:-16px;text-align:center;font-size:11px;color:#fff;white-space:nowrap;text-shadow:0 1px 3px black;pointer-events:none}
+body.touch-layout #touch{display:flex;inset:auto max(10px,env(safe-area-inset-right)) calc(max(10px,env(safe-area-inset-bottom)) + 80px) max(10px,env(safe-area-inset-left));align-items:flex-end}body.touch-layout #hint,body.touch-layout #resume{display:none!important}body.touch-layout #leader{display:none;max-height:52dvh;max-width:85vw;overflow:auto;z-index:4;pointer-events:auto}body.touch-layout #leader.mobile-open{display:block}body.touch-layout #mapwrap{right:8px;top:88px;padding:4px}body.touch-layout #minimap{width:88px;height:88px}body.touch-layout #mapwrap small{display:none}body.touch-layout #hud{top:max(6px,env(safe-area-inset-top));left:max(6px,env(safe-area-inset-left));right:max(6px,env(safe-area-inset-right));gap:4px;flex-wrap:wrap;align-items:stretch}body.touch-layout #brand{font-size:13px;letter-spacing:1px;padding:7px 9px;order:0}body.touch-layout .hud-actions{margin-left:auto;order:1}body.touch-layout #reset,body.touch-layout #mobileRank{font-size:12px;padding:7px 9px;min-height:36px}body.touch-layout #stats{order:2;flex:1 0 100%;justify-content:space-around;padding:4px 5px;gap:3px}body.touch-layout #stats div{min-width:0;flex:1}body.touch-layout #stats small{font-size:9px}body.touch-layout #stats strong{font-size:15px}body.touch-layout #toast{top:104px;font-size:12px;max-width:65vw;padding:5px 8px;text-align:center;z-index:4}body.touch-layout #hotbar{bottom:max(8px,env(safe-area-inset-bottom));gap:5px;padding:5px;max-width:96vw}body.touch-layout #hotbar button{min-width:0;width:90px;padding:7px 5px;font-size:11px;gap:4px;min-height:42px}body.touch-layout #hotbar i{width:20px;height:20px;flex:none}body.touch-layout .panel{max-height:calc(100dvh - 24px);width:min(95vw,610px);padding:16px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}body.touch-layout #start,body.touch-layout #quiz,body.touch-layout #end{padding:8px;overflow:auto;touch-action:pan-y}body.touch-layout #quiz .panel h2{font-size:clamp(18px,4.8vw,26px);line-height:1.35;margin:8px 0}body.touch-layout #choices{gap:7px;margin:10px 0}body.touch-layout #choices button{font-size:16px;min-height:46px;padding:8px}body.touch-layout #typed input{font-size:16px;min-width:0;padding:10px}body.touch-layout .actions{margin-top:9px}body.touch-layout .actions button{min-height:44px;font-size:15px}body.touch-layout #cross{width:18px;height:18px}body.touch-layout #cross:before{width:16px;top:8px}body.touch-layout #cross:after{height:16px;left:8px}
+@media(max-width:420px){body.touch-layout #stick{width:112px;height:112px}body.touch-layout #stickKnob{width:42px;height:42px}body.touch-layout #touch .rightcontrols button{width:54px;height:54px;font-size:12px}body.touch-layout #minimap{width:75px;height:75px}body.touch-layout #start .keys{grid-template-columns:1fr 1fr}body.touch-layout #start .panel h1{font-size:35px}body.touch-layout #hotbar button{width:82px}}
+@media(orientation:landscape) and (max-height:540px){body.touch-layout #hud{flex-wrap:nowrap}body.touch-layout #stats{order:1;flex:0 1 52%;margin:0}body.touch-layout .hud-actions{order:2;margin:0}body.touch-layout #brand small{font-size:8px}body.touch-layout #mapwrap{top:48px}body.touch-layout #minimap{width:68px;height:68px}body.touch-layout #touch{bottom:10px}body.touch-layout #stick{width:110px;height:110px}body.touch-layout #hotbar{bottom:max(8px,env(safe-area-inset-bottom));gap:3px}body.touch-layout #hotbar button{width:73px;font-size:10px}body.touch-layout #touch .rightcontrols button{width:51px;height:51px}body.touch-layout #toast{top:50px}}
+.mode-choice{display:block;font-size:13px;color:#cce3d4}.mode-choice select{padding:6px 10px;border:1px solid #709891;background:#183b37;color:white;border-radius:8px;font:inherit;max-width:100%;margin-left:5px}
+#leftCoins{font-size:14px;white-space:nowrap;color:#ffdf86}
+#exploreMeter{position:fixed;top:calc(var(--hud-bottom,66px) + 7px);left:50%;transform:translateX(-50%);width:min(355px,86vw);padding:7px 12px 8px;z-index:2;pointer-events:none}
+#exploreMeter[hidden],#readyTest[hidden]{display:none!important}#exploreLabel{display:flex;justify-content:space-between;color:#dcebcf;font-size:11px;margin-bottom:4px}#exploreLabel b{color:#ffe19a}#exploreMeter .track{height:8px;border-radius:10px;background:#0c252e;overflow:hidden}#exploreFill{height:100%;width:100%;background:linear-gradient(90deg,#96db7c,#d7ef9c);transition:width .15s linear;border-radius:10px}#exploreMeter.low #exploreFill{background:linear-gradient(90deg,#f69a59,#ffd66d)}
+#toast{top:calc(var(--hud-bottom,66px) + 56px)}
+#readyTest{position:fixed;inset:0;display:grid;place-items:center;z-index:5;background:#0f26364d;text-align:center;padding:14px}
+.readyCard{max-width:95vw;padding:24px;border-radius:16px;background:#15343df2;border:1px solid #b7e8ab;color:#f0ffe5;box-shadow:0 20px 65px #08182798}
+.readyCard p{font-size:12px;letter-spacing:2px;color:#bfe98c;margin:0 0 8px;font-weight:800}.readyCard h2{font-size:clamp(20px,3vw,29px);margin:5px 0 20px}.readyCard small{display:block;margin-top:15px;color:#bbd5cc;font-size:12px}
+body.test-ready #leader,body.test-ready #mapwrap,body.test-ready #nametags,body.test-ready #touch,body.test-ready #cross,body.test-ready #target,body.test-ready #hotbar,body.test-ready #hint,body.test-ready #resume{display:none!important}
+body.touch-layout #leftCoins{font-size:10px;white-space:normal;line-height:1.2}body.touch-layout #exploreMeter{width:min(280px,80vw)}body.touch-layout #toast{top:calc(var(--hud-bottom,80px) + 56px)}
+#resume{position:static;transform:none;white-space:nowrap;padding:10px 12px;z-index:auto;font-size:13px}#resume[hidden]{display:none!important}#scene{cursor:grab}#scene.dragging{cursor:grabbing}
+#shopButton[hidden],#shopPanel[hidden],#eventHud[hidden]{display:none!important}#shopButton{color:#ffe6a7;background:#2c4742;white-space:nowrap}#eventHud{position:fixed;top:calc(var(--hud-bottom,66px) + 48px);left:50%;transform:translateX(-50%);z-index:2;color:#fff2bc;font-size:12px;text-align:center;pointer-events:none;padding:5px 12px;max-width:80vw}#shopPanel{position:fixed;inset:0;z-index:6;display:grid;place-items:center;background:#0b1c2cb8;padding:10px}#shopPanel .panel{max-width:650px;width:min(94vw,650px)}#shopItems{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}#shopItems button{display:flex;flex-direction:column;align-items:start;min-height:54px}#shopItems button[hidden]{display:none!important}#shopItems small{color:#b8e2cd;font-size:12px}.shophead{display:flex;align-items:center;justify-content:space-between}.shophead h2{margin:0}#shopInfo{font-size:13px;color:#ffe6a7}#smokeOverlay{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse,#a3b7bb18 20%,#cad8d6c2 95%)}#smokeOverlay[hidden]{display:none}body.test-ready #eventHud,body.test-ready #shopButton,body.test-ready #smokeOverlay{display:none!important}@media(max-width:700px){#shopItems{gap:6px}#shopItems button{font-size:12px;padding:6px;min-height:46px}#shopButton{font-size:11px;padding:7px 8px}#eventHud{font-size:10px;max-width:75vw}} 
+#encounterBar{position:fixed;top:calc(var(--hud-bottom,66px) + 77px);left:50%;transform:translateX(-50%);z-index:3;display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:96vw;padding:5px;background:#173b46dd;border-radius:10px;border:1px solid #6fd2e0;pointer-events:auto}#encounterBar button{font-size:12px;padding:8px 10px;white-space:nowrap}#encounterBar span{font-size:12px;color:#e8fcff}#encounterNotice{position:fixed;z-index:5;pointer-events:none;left:50%;top:35%;transform:translate(-50%,-50%);padding:15px 24px;border-radius:15px;max-width:90vw;text-align:center;font-size:clamp(19px,3.6vw,32px);font-weight:850;color:white;background:#133b64e8;border:2px solid #8bdafa;box-shadow:0 6px 30px #04172d8a}#freezeScreen{position:fixed;inset:0;z-index:2;background:#78d7ff3a;border:8px solid #adf0ff99;pointer-events:none;display:grid;place-items:center;color:white;text-shadow:0 2px 4px #12345a;font-size:24px;font-weight:800}#duelOffer{position:fixed;left:50%;top:calc(var(--hud-bottom,66px) + 130px);transform:translateX(-50%);z-index:5;max-width:95vw;background:#262f47ee;padding:10px 15px;border:1px solid #d9bbff;border-radius:10px;text-align:center}#duelOffer p{margin:4px 0;color:#ffe5be}#duelOffer button{margin:3px;font-size:13px}#duelPanel{position:fixed;inset:0;display:grid;place-items:center;z-index:8;background:#051522b8;padding:16px}#duelPanel .panel{width:min(530px,96vw);text-align:center;border-color:#c5a6ff;background:#203349}#duelText{font-size:clamp(24px,5vw,40px);font-weight:850;line-height:1.3;color:#fff0ae;margin:16px 0;overflow-wrap:anywhere}#duelInput{box-sizing:border-box;width:100%;padding:11px;border:1px solid #abe1ff;border-radius:8px;color:white;background:#122838;font-size:21px}#duelForm button{margin:8px auto;display:block}#duelResult{position:fixed;left:50%;top:58%;transform:translateX(-50%);background:#173b35f0;padding:15px;border:2px solid #e8d16c;border-radius:12px;color:#fff7b4;text-align:center;z-index:5;pointer-events:none;max-width:90vw}#encounterBar[hidden],#encounterNotice[hidden],#freezeScreen[hidden],#duelOffer[hidden],#duelPanel[hidden],#duelResult[hidden]{display:none!important}@media(max-width:600px){#encounterBar{top:calc(var(--hud-bottom,66px) + 76px);gap:3px;padding:4px}#encounterBar button{font-size:11px;padding:6px 7px}#duelOffer{top:calc(var(--hud-bottom,66px) + 138px)}}
+</style></head><body>
+<canvas id="scene" aria-label="一人称視点の3Dブロック世界"></canvas><div id="nametags" aria-label="アバターのユーザー名"></div><div id="cross"></div><div id="target"></div><div id="toast"></div>
+<div id="smokeOverlay" hidden></div><div id="hud"><div id="brand" class="glass">VOCABCRAFT ARENA<small>PUBLIC DEMO · 3.6</small></div><div id="stats" class="glass"><div><small>残り時間</small><strong id="time">10:00</strong></div><div><small>次の問題</small><strong id="next">60</strong></div><div><small>🪙 所持</small><strong id="coins">0</strong></div><div><small>正解</small><strong id="correct">0</strong></div><div><small>建築</small><strong id="built">0</strong></div><div><small>場のコイン</small><strong id="leftCoins">Coins: 100 left</strong></div></div><div class="hud-actions"><button id="mobileRank" aria-expanded="false" aria-controls="leader" hidden>🏆 順位</button><button id="resume" hidden title="クリックでマウス固定・ESCで解除">視点固定</button><button id="freeQuiz" hidden>▶ クイズ（T）</button><button id="shopButton" hidden>🛒 ショップ (F)</button><button id="sound" aria-pressed="true" title="効果音 ON / OFF">🔊</button><button id="reset">⟳ 初期化</button></div></div>
+<div id="encounterBar" hidden><button id="freezeUse" hidden>🧊 凍結 (X)</button><button id="throwBall" hidden>⚪ 投げる (G)</button><button id="duelNearby" hidden>⚔ 対戦 (V)</button><span id="monsterStatus"></span></div>
+<div id="encounterNotice" hidden role="status"></div><div id="freezeScreen" hidden><span id="freezeTimer"></span></div>
+<div id="duelOffer" hidden><p id="duelOfferText"></p><button id="duelAccept">対戦する (Y)</button><button id="duelDecline">断る (N)</button></div>
+<div id="duelPanel" hidden role="dialog" aria-label="タイピング対戦"><div class="panel"><h2 id="duelTitle">⚔ タイピング対戦</h2><p id="duelTimer"></p><div id="duelText"></div><form id="duelForm"><input id="duelInput" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="英文を入力"><button class="primary" id="duelSubmit">送信</button></form><p id="duelFeedback" aria-live="polite"></p></div></div><div id="duelResult" hidden role="status"></div>
+<div id="exploreMeter" class="glass" hidden><div id="exploreLabel"><span>探索時間</span><b id="exploreSeconds">60秒 / 60秒</b></div><div class="track" id="exploreProgress" role="progressbar" aria-label="残り探索時間" aria-valuemin="0" aria-valuemax="60" aria-valuenow="60"><div id="exploreFill"></div></div></div>
+<div id="eventHud" class="glass" hidden></div><div id="shopPanel" hidden role="dialog" aria-label="アイテムショップ"><div class="panel"><div class="shophead"><h2>アイテムショップ</h2><button id="shopClose">閉じる</button></div><p id="shopInfo"></p><div id="shopItems"></div><p class="caption">購入するとすぐ発動。スロー・煙・氷は6m以内の最も近い保護されていない相手。バリアは照準を合わせた空き地。ブロック撤去は右クリック / Q（20枚）。</p></div></div><div id="readyTest" hidden role="dialog" aria-labelledby="readyTitle"><div class="readyCard"><p>EXPLORATION COMPLETE</p><h2 id="readyTitle">Tを押してテストを受けてください</h2><button id="beginTest" class="primary">▶ テストを開始（T）</button><small>探索終了 · 解答時間はテスト開始後に計測されます</small></div></div>
+<div id="mapwrap" class="glass"><canvas id="minimap" width="180" height="180"></canvas><small>黄矢印：自分の向き　白：仲間　橙：ジャンプ台</small></div><div id="leader" class="glass"><h4>🏆 LEADERBOARD <small id="rankCaption">総合得点</small></h4><div id="ranks"></div></div><div id="hint" class="glass">WASD：歩く　SPACE：ジャンプ　マウスドラッグ：視点<br>E：設置　Q：撤去・掘削（相手は20コイン）　1/2/3：素材　視点固定：ESCで解除</div>
+<div id="hotbar" class="glass"><button data-m="wood" class="selected"><i></i><span>1 木材<br>1 coin</span></button><button data-m="stone"><i></i><span>2 石材<br>2 coins</span></button><button data-m="gem"><i></i><span>3 宝石<br>3 coins</span></button></div>
+<div id="touch"><div id="stick" aria-label="移動スティック" role="group"><span class="stick-n">▲</span><span class="stick-w">◀</span><span class="stick-e">▶</span><span class="stick-s">▼</span><span id="stickKnob"></span></div><div class="rightcontrols"><button id="touchJump" aria-label="ジャンプ">↑<br>ジャンプ</button><div class="build-buttons"><button id="touchBuild">＋<br>設置</button><button id="touchBreak">−<br>撤去</button></div></div><div id="mobileHint">画面をドラッグして視点移動</div></div>
+<div id="start"><div class="panel"><h1>答えて、<br>世界をつくる。</h1><p><strong>一般公開デモ</strong>：実名・学校名・出席番号・実際の学習記録を使用しないでください。個人練習はネットワークの同期不要です。<a href="privacy.html" style="color:#e3f9ba">利用案内・プライバシー</a></p><p>共有コイン100枚、宝箱、鉱脈、ジャンプ台、ポータル、ショップで競争！ ジャンプで台の上のコインも獲得。クイズの正解は30〜35コイン、妨害を有効にした場合、相手の建築物は20コインで撤去できます。地面も3層掘れます。山・森・ショッピングセンター・お城・橋を改築できます。オレンジのトランポリンは約20ブロック先へ飛び、空中でも視点操作で方向を変えられます。160×160の世界。中央エリアと建造物の入口にコインが集まり、仲間と出会いやすくなっています。建物の内部も改築できます。落下したら安全な地面の上空から復帰します。</p><div class="keys"><span><b>WASD / 方向キー</b>前後左右に移動</span><span><b>マウスを押してドラッグ / タッチドラッグ</b>視点移動（視点固定ボタンで360°）</span><span><b>Space</b>ジャンプ</span><span><b>左クリック / 右クリック</b>ブロック設置・撤去・掘削</span></div><p class="caption">WebGL・ソフトウェア3Dの両方式に対応する独自制作のゲームです。金10・銀5・銅1。残り0枚で100枚復活。探索報酬は1回40枚まで。連続正解・復習に追加報酬。ショップはFキー。探索は初期設定60秒。教員設定の3〜7問（標準5問）を連続で出題。回答後はいつでも世界に戻るか、次の問題へ。自由探索ではTキー・ボタンでクイズを開始します。教員設定により自動出題またはTキー・タップでテスト開始。凍結アイテムはX、モンスターにはGでボール、近くの仲間とはVでタイピング対戦。教員が切り替えられます。青鬼・赤鬼（初期各1体）は30秒ごとに15秒間出現し、鬼は約5ブロックの高さ。曲線的に接近し、近距離で3秒間追ったら別の参加者に切り替えます。ダッシュや急な方向転換で振り切れます。赤鬼の方が少し速くなっています。個人練習は10分・標準問題と鬼を試せます。</p><label class="mode-choice">操作方式 <select id="controlMode"><option value="auto" selected>自動（スマホはタッチ）</option><option value="touch">タッチ操作</option><option value="keyboard">キーボード・マウス</option></select></label><div class="actions"><button class="primary" id="play">▶ 個人練習</button><a href="arena-host.html?v=13" style="color:#e3f9ba;align-self:center">教員用ルーム作成</a></div><form id="joinForm"><label>ニックネーム（英数字の仮名）<input id="nick3d" maxlength="18" autocomplete="off" autocapitalize="off" spellcheck="false" pattern="[A-Za-z][A-Za-z0-9]{0,17}" required placeholder="BlueFox"></label><label>12桁のルームコード<input id="room3d" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" pattern="[A-Z2-9]{12}" required placeholder="半角英数字12桁"></label><button class="primary" id="join3d">デモルームの3D世界に参加</button><div id="joinStatus" aria-live="polite"></div></form><p id="error" role="alert"></p></div></div>
+<div id="quiz" hidden><div class="panel"><div class="quiztop"><span id="qtitle">QUESTION</span><span id="qtime">15秒</span></div><div id="qbar"><div></div></div><h2 id="question"></h2><div id="choices"></div><form id="typed" hidden><input id="entry" placeholder="答えを入力" maxlength="100" autocomplete="off"><button class="primary">回答</button></form><p id="message" aria-live="polite"></p><div class="actions"><button id="backToWorld" disabled class="primary">次の問題へ</button><button id="leaveWorld" hidden disabled>世界に戻る</button></div></div></div>
+<div id="end" hidden><div class="panel"><h2>GAME COMPLETE</h2><p id="final"></p><button id="again" class="primary">もう一度遊ぶ</button></div></div>
+<script type="module">
+import {parseArenaCSV,initialGame,stepClock,applyAction,sortedPlayers,rankingValue,buildBonus,COIN_VALUE,MATERIAL_COST,REMOVE_COST,platforms,fixed,blockKey,bounds,EXPLORE_MS,stickVector,GROUND_DEPTH,FALL_LIMIT,terrainSolid,terrainBounds,safeRespawn,SHOP,PADS,FIELD_CAP,active,mineKind,lootPosition,canBuild,worldSolid,worldTerrainSolid,availablePads,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,baseLandmark,riverCell,worldArea,TRAMPOLINES} from './arena-core.mjs?v=13';
+import {RULES,duelFor,duelActive,activeMonsters} from './arena-encounters.mjs?v=13';
+import {stepTrampoline} from './arena-world.mjs?v=13';
+import {steerFlight} from './arena-flight.mjs?v=13';
+import {cleanNickname,cleanCode,validNickname} from './arena-expansion.mjs?v=13';
+import {firebase,access} from './arena-network.mjs';
+'use strict';
+const $=id=>document.getElementById(id);
+const cv=$('scene'),gl=cv.getContext('webgl',{alpha:false,antialias:true}),fallback=gl?null:cv.getContext('2d',{alpha:false});
+const state={started:false,finished:false,coins:0,earned:0,correct:0,built:0,frames:0,material:'wood',start:0,nextQ:0,round:0,question:null,answered:false,quizUntil:0,last:0,x:-4.5,y:0,z:3.3,yaw:0,pitch:-.08,vy:0,grounded:false,keys:new Set(),toastUntil:0,mouseDrag:null,respawning:false,show:false};
+const M={wood:{color:[.73,.49,.25],price:1,name:'木材'},stone:{color:[.57,.63,.67],price:2,name:'石材'},gem:{color:[.09,.73,.75],price:3,name:'宝石'}};
+const cube=new Map(),owned=new Set(),key=(x,y,z)=>x+','+y+','+z;
+let controlOverride='auto';
+const touchMode=()=>controlOverride==='touch'||(controlOverride!=='keyboard'&&(matchMedia('(any-pointer: coarse)').matches||matchMedia('(max-width: 760px)').matches));
+const controls={right:0,forward:0,stickId:null,jumpId:null};
+const net={online:false,demo:false,joining:false,uid:'',code:'',world:{},game:null,positions:{},quiz:null,plot:null,offset:0,subs:[],lastSent:0,lastPos:'',sentAt:0,pending:0,joined:false,signature:'',lastQuizKey:'',localDeck:[],localSessions:{},pickCooldown:0,pendingPick:null};
+const tags=new Map();
+function plotOrigin(p){return {x:-24+(p%8)*6,z:-14+Math.floor(p/8)*6}}
+const own=(x,z)=>net.online?net.plot!==null&&x>=plotOrigin(net.plot).x&&x<plotOrigin(net.plot).x+4&&z>=plotOrigin(net.plot).z&&z<plotOrigin(net.plot).z+4:x>=-9&&x<=-1&&z>=-9&&z<=-1;
+function explorationOver(){const p=net.world[net.uid];return net.game?.quizStartMode==='key'&&(net.quiz?.phase==='ready'||(!net.quiz&&p?.nextAt>0&&serverNow()>=p.nextAt))}
+function encounterBlocked(){return duelActive(net.game,net.uid)||active(net.world[net.uid],'freeze',serverNow())}
+function peers(t){
+ if(!net.online||net.demo||explorationOver())return [];
+ return Object.entries(net.positions).filter(([id,p])=>id!==net.uid&&net.world[id]&&p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.z)&&Number.isFinite(p.at)&&Date.now()+net.offset-p.at<12000).map(([id,p])=>({id,name:net.world[id].name,x:p.x,y:p.y,z:p.z,plot:net.world[id].plot}));
+}
+const coinColors={gold:[1,.78,.12],silver:[.76,.84,.93],copper:[.94,.43,.16]};
+function coinGeometry(out,t,draw){if(explorationOver())return;for(const c of Object.values(net.game?.coins||{})){if(Math.hypot(c.x-state.x,c.z-state.z)>55)continue;
+ const col=coinColors[c.kind],y=c.y+.06*Math.sin(t*2.8+c.x*.5),x=c.x,z=c.z;
+ // Three overlapping plates form an octagonal coin, with an inset gleaming center.
+ draw(out,x-.17,y-.115,z-.065,.34,.23,.13,col);
+ draw(out,x-.115,y-.17,z-.065,.23,.34,.13,col);
+ draw(out,x-.085,y-.085,z-.085,.17,.17,.17,col.map(v=>Math.min(1,v*1.25+.12)));
+ }if(net.game?.expansion){for(const c0 of Object.values(net.game.loot||{})){const c=lootPosition(c0,serverNow()),x=c.x,y=c.y,z=c.z;if(c0.kind==='gold'||c0.kind==='moving'){draw(out,x-.20,y-.20,z-.10,.4,.4,.2,[1,.78,.10]);continue}draw(out,x-.32,y-.28,z-.26,.64,.38,.52,[.65,.33,.08]);draw(out,x-.34,y+.1,z-.28,.68,.2,.56,[1,.73,.21]);draw(out,x-.08,y-.06,z-.29,.16,.18,.08,[1,.95,.5])}
+ for(const p of availablePads(net.game)){const trampoline=p.kind==='trampoline',c=p.kind==='portal'?[.7,.24,1]:trampoline?[1,.57,.10]:[.2,1,.88];draw(out,p.x-.46,p.y+.025,p.z-.46,.92,.08,.92,c);draw(out,p.x-.34,p.y+.10,p.z-.34,.68,.06,.68,trampoline?[.13,.22,.31]:c.map(x=>x*.65));if(trampoline){for(let i=-1;i<=1;i++)draw(out,p.x+i*.20-.047,p.y+.17,p.z-.27,.094,.04,.54,c);draw(out,p.x+p.dx*.27-.10,p.y+.20,p.z-.15,.20,.08,.30,[1,.96,.75]);}}if(net.game.event?.kind==='GOLD RUSH')for(const c of Object.values(net.game.loot||{}).filter(v=>v.kind==='gold'))draw(out,c.x-.06,c.y+.45+Math.sin(t*4)*.35,c.z-.06,.12,.22,.12,[1,.9,.2])
+ }}
+// Interpolate the host's 250 ms position snapshots every rendered frame.
+// The authoritative hit checks continue to use the original coordinates.
+const monsterVisual=new Map();
+function visualMonsters(t){
+ const live=activeMonsters(net.game),seen=new Set();
+ for(const m of live){seen.add(m.id);let v=monsterVisual.get(m.id);if(!v){v={x:m.x,y:m.y,z:m.z,t};monsterVisual.set(m.id,v)}
+  const dt=Math.max(0,Math.min(.25,t-v.t)),k=1-Math.exp(-dt*15);v.t=t;
+  v.x+=(m.x-v.x)*k;v.y+=(m.y-v.y)*k;v.z+=(m.z-v.z)*k;
+ }
+ for(const id of monsterVisual.keys())if(!seen.has(id))monsterVisual.delete(id);
+ return live.map(m=>({...m,...monsterVisual.get(m.id)}));
+}
+function encounterGeometry(out,t,draw){if(explorationOver()||!net.game?.encounter)return;const e=net.game.encounter;
+ for(const item of Object.values(e.items||{})){if(Math.hypot(item.x-state.x,item.z-state.z)>55)continue;const y=item.y+.08*Math.sin(t*3+item.x),x=item.x,z=item.z,c=item.kind==='freeze'?[.35,.9,1]:[.98,.92,.85];draw(out,x-.24,y-.24,z-.24,.48,.48,.48,c);draw(out,x-.15,y-.15,z-.26,.30,.30,.52,item.kind==='freeze'?[.75,1,1]:[.88,.24,.25])}
+ for(const m of visualMonsters(t)){
+ if(m.hp>0&&Math.hypot(m.x-state.x,m.z-state.z)<55){const {x,y,z}=m,bob=Math.sin(t*11)*.10,red=m.color==='red',leg=red?[.48,.07,.09]:[.07,.30,.59],body=red?[.82,.14,.14]:[.10,.45,.83],arm=red?[.98,.23,.19]:[.17,.61,.96],head=red?[.95,.25,.19]:[.19,.58,.94];
+  const scale=RULES.monsterScale,D=(o,bx,by,bz,w,h,d,c)=>draw(o,x+(bx-x)*scale,y+(by-y)*scale,z+(bz-z)*scale,w*scale,h*scale,d*scale,c);
+  D(out,x-.48,y+Math.max(0,bob),z-.30,.42,.8,.6,leg);D(out,x+.06,y+Math.max(0,-bob),z-.30,.42,.8,.6,leg);D(out,x-.68,y+.74,z-.46,1.36,1,.92,body);D(out,x-.91,y+.78+bob,z-.25,.25,.7,.5,arm);D(out,x+.66,y+.78-bob,z-.25,.25,.7,.5,arm);D(out,x-.66,y+1.53,z-.59,1.32,1.03,1.18,head);D(out,x-.56,y+2.43,z-.4,.22,.23,.3,[.64,.90,1]);D(out,x+.34,y+2.43,z-.4,.22,.23,.3,[.64,.90,1]);
+  for(const dz of [-.60,.59]){D(out,x-.40,y+2.11,z+dz,.30,.23,.035,[.95,.98,1]);D(out,x+.10,y+2.11,z+dz,.30,.23,.035,[.95,.98,1]);D(out,x-.28,y+2.12,z+dz+(dz<0?-.015:.015),.10,.14,.038,[.04,.06,.12]);D(out,x+.22,y+2.12,z+dz+(dz<0?-.015:.015),.10,.14,.038,[.04,.06,.12]);D(out,x-.25,y+1.73,z+dz,.50,.16,.035,[.04,.15,.31])}
+ }
+ const shot=m.shot,age=shot?serverNow()-shot.at:999;if(age>=0&&age<600){const k=age/600,x=shot.x+(shot.tx-shot.x)*k,y=shot.y+(shot.ty-shot.y)*k+.65*Math.sin(Math.PI*k),z=shot.z+(shot.tz-shot.z)*k;draw(out,x-.13,y-.13,z-.13,.26,.26,.26,[1,.91,.70])}
+ }
+}
+function actorGeometry(out,t,draw){encounterGeometry(out,t,draw);
+ for(const p of peers(t)){if(Math.hypot(p.x-state.x,p.z-state.z)>55)continue;let {x,y,z}=p,skin=[.84,.65,.47],body=active(net.world[p.id],'freeze',serverNow())?[.52,.88,1]:p.plot%2?[.83,.35,.19]:[.18,.47,.84],leg=[.20,.25,.32],swing=net.online?0:Math.sin(t*6)*.1;
+ draw(out,x-.22,y+.05,z-.22,.19,.65+swing,.42,leg);draw(out,x+.03,y+.05,z-.22,.19,.65-swing,.42,leg);draw(out,x-.25,y+.67,z-.25,.5,.68,.5,body);draw(out,x-.42,y+.68,z-.18,.15,.56,.36,body);draw(out,x+.27,y+.68,z-.18,.15,.56,.36,body);draw(out,x-.26,y+1.35,z-.26,.52,.5,.52,skin);draw(out,x-.27,y+1.78,z-.27,.54,.12,.54,[.26,.18,.13]);}
+}
+function labelProjection(p,w,h){
+ const eye=[state.x,state.y+1.62,state.z],forward=dir(),right=[Math.cos(state.yaw),0,Math.sin(state.yaw)],up=cross(right,forward),d=[p.x-eye[0],p.y+2.10-eye[1],p.z-eye[2]],depth=dot(d,forward);
+ if(depth<.45||depth>45)return null;
+ const f=h/(2*Math.tan(Math.PI/5)),x=w/2+dot(d,right)*f/depth,y=h/2-dot(d,up)*f/depth;
+ if(x<0||x>w||y<12||y>h)return null;
+ // Don't display a label through a wall or a building.
+ const len=Math.hypot(...d),hit=raycast(eye,d.map(v=>v/len),Math.max(0,len-.25));
+ if(hit)return null;
+ return {x,y,size:clamp(16-depth*.22,10,16)};
+}
+let lastLabels=-1,lastLabelsHidden=null;function drawLabels(t){
+ const hidden=explorationOver();if(t-lastLabels<.08&&hidden===lastLabelsHidden)return;lastLabels=t;lastLabelsHidden=hidden;
+ const w=cv.clientWidth,h=cv.clientHeight,seen=new Set();
+ for(const p of peers(t)){const v=labelProjection(p,w,h);if(!v)continue;seen.add(p.id);let tag=tags.get(p.id);if(!tag){tag=document.createElement('div');tag.className='nametag';tag.dataset.uid=p.id;$('nametags').append(tag);tags.set(p.id,tag)}tag.textContent=p.name;tag.style.left=v.x+'px';tag.style.top=v.y+'px';tag.style.fontSize=v.size+'px';}
+ for(const [id,tag] of tags)if(!seen.has(id)){tag.remove();tags.delete(id)}
+}
+const solid=(x,y,z)=>net.game?worldSolid(net.game,x,y,z):cube.has(key(x,y,z));
+const add=(x,y,z,color,kind='world')=>cube.set(key(x,y,z),{x,y,z,color,kind});
+const del=(x,y,z)=>cube.delete(key(x,y,z));
+const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
+const norm=v=>{let l=Math.hypot(...v)||1;return v.map(x=>x/l)};
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+function projection(fov,aspect,near,far){const f=1/Math.tan(fov/2),r=1/(near-far);return new Float32Array([f/aspect,0,0,0,0,f,0,0,0,0,(far+near)*r,-1,0,0,2*far*near*r,0])}
+function view(eye,dir){let z=norm(dir.map(x=>-x)),x=norm(cross([0,1,0],z)),y=cross(z,x);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1])}
+const dir=()=>[Math.sin(state.yaw)*Math.cos(state.pitch),Math.sin(state.pitch),-Math.cos(state.yaw)*Math.cos(state.pitch)];
+function raycast(origin,d,max=7){let prev=null,seen=null;for(let t=0;t<=max;t+=.045){let x=Math.floor(origin[0]+d[0]*t),y=Math.floor(origin[1]+d[1]*t),z=Math.floor(origin[2]+d[2]*t),k=key(x,y,z);if(k===seen)continue;seen=k;if(solid(x,y,z))return {hit:{x,y,z},place:prev};prev={x,y,z}}return null}
+function collide(x,y,z){const l=worldLimits(net.game);if(x<l.min+.3||x>l.max+.7||z<l.min+.3||z>l.max+.7||y>l.maxPosY)return true;for(let ix=Math.floor(x-.28);ix<=Math.floor(x+.28);ix++)for(let iy=Math.floor(y+.002);iy<=Math.floor(y+1.70-.002);iy++)for(let iz=Math.floor(z-.28);iz<=Math.floor(z+.28);iz++)if(solid(ix,iy,iz))return true;return false}
+const colors={grass:[.34,.63,.27],own:[.49,.78,.33],path:[.73,.65,.46],border:[.86,.78,.43],earth:[.32,.5,.25],wall:[.66,.79,.78],roof:[.81,.34,.22],wood:[.61,.37,.19],leaf:[.20,.53,.25],leaf2:[.28,.65,.25]};
+function tree(x,z){for(let y=0;y<3;y++)add(x,y,z,colors.wood);for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)for(let y=2;y<=3;y++)if(dx||dz||y===3)add(x+dx,y,z+dz,(dx+dz+y)%2?colors.leaf:colors.leaf2);add(x,4,z,colors.leaf2)}
+function house(x,z){for(let dx=0;dx<5;dx++)for(let dz=0;dz<5;dz++){if(dx===0||dx===4||dz===0||dz===4)for(let y=0;y<3;y++){if(dz===4&&dx===2&&y<2)continue;if((dx===0||dx===4)&&dz===2&&y===1)add(x+dx,y,z+dz,[.24,.58,.74]);else add(x+dx,y,z+dz,colors.wall)}add(x+dx,3,z+dz,colors.roof)}for(let dz=0;dz<5;dz++)for(let dx=1;dx<4;dx++)add(x+dx,4,z+dz,colors.roof)}
+function initWorld(){cube.clear();owned.clear();for(let x=-25;x<25;x++)for(let z=-25;z<25;z++){let path=Math.abs(x)<=1||Math.abs(z)<=1,inside=own(x,z),border=inside&&(x===-9||x===-1||z===-9||z===-1),noise=((x*9173+z*4927)%11+11)%11*.004;let c=border?colors.border:inside?colors.own:path?colors.path:colors.grass;add(x,-1,z,c.map(v=>clamp(v+noise,0,1)),'ground')}
+ house(4,-9);house(-11,5);for(let y=0;y<5;y++)add(7,y,7,y%2?M.stone.color:M.gem.color);for(let x=4;x<10;x++){add(x,0,8,M.stone.color);add(x,0,13,M.stone.color)}for(let [x,z] of [[-18,-18],[-16,3],[-14,-9],[-18,17],[18,-18],[14,-7],[17,7],[14,19],[-4,17],[10,-17]])tree(x,z);
+ for(let x=-23;x<23;x+=3){add(x,0,-24,colors.wood);add(x,0,23,colors.wood)}for(let z=-21;z<21;z+=3){add(-24,0,z,colors.wood);add(23,0,z,colors.wood)}
+ // A starter block on your own plot gives a visible target without awarding coins.
+ add(-5,0,-5,M.wood.color,'starter');state.dirty=true}
+function toast(s){$('toast').textContent=s;$('toast').style.visibility='visible';state.toastUntil=performance.now()+2200}
+let audioCtx=null,effectsOn=true;
+function initSound(){
+ if(!effectsOn)return;
+ try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;audioCtx??=new C();if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{})}catch{}
+}
+function coinSound(kind){
+ if(!effectsOn||!audioCtx||audioCtx.state!=='running')return;
+ const design={gold:{fund:1046,decay:.38,parts:[1,2.02,2.97,4.1],vol:[.15,.08,.035,.012]},silver:{fund:720,decay:.24,parts:[1,2.73,4.04],vol:[.15,.05,.02]},copper:{fund:365,decay:.15,parts:[1,1.59,2.82],vol:[.17,.07,.018]}}[kind];
+ if(!design)return;const t=audioCtx.currentTime;
+ for(let i=0;i<design.parts.length;i++){let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.setValueAtTime(design.fund*design.parts[i],t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(design.vol[i],t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+design.decay/(1+i*.22));o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+design.decay+.02)}
+}
+$('sound').onclick=()=>{effectsOn=!effectsOn;$('sound').textContent=effectsOn?'🔊':'🔇';$('sound').setAttribute('aria-pressed',String(effectsOn));if(effectsOn)initSound()};
+function selectMat(m){state.material=m;document.querySelectorAll('#hotbar button').forEach(b=>b.classList.toggle('selected',b.dataset.m===m))}
+function makeBlock(){return onlineBuild('place')}
+function removeBlock(){return onlineBuild('remove')}
+const faces=[
+{n:[1,0,0],v:[[1,0,0],[1,1,0],[1,1,1],[1,0,1]],shade:.78},
+{n:[-1,0,0],v:[[0,0,1],[0,1,1],[0,1,0],[0,0,0]],shade:.64},
+{n:[0,1,0],v:[[0,1,0],[0,1,1],[1,1,1],[1,1,0]],shade:1.14},
+{n:[0,-1,0],v:[[0,0,1],[0,0,0],[1,0,0],[1,0,1]],shade:.55},
+{n:[0,0,1],v:[[1,0,1],[1,1,1],[0,1,1],[0,0,1]],shade:.98},
+{n:[0,0,-1],v:[[0,0,0],[0,1,0],[1,1,0],[1,0,0]],shade:.82}];
+function cuboid(out,x,y,z,w,h,d,col,occlusion=false,ground=false){for(let f of faces){if(occlusion&&solid(x+f.n[0],y+f.n[1],z+f.n[2]))continue;let c=ground&&f.n[1]===0?[.46,.33,.2]:col,r=clamp(c[0]*f.shade,0,1),g=clamp(c[1]*f.shade,0,1),b=clamp(c[2]*f.shade,0,1);for(let idx of [0,1,2,0,2,3]){let v=f.v[idx];out.push(x+v[0]*w,y+v[1]*h,z+v[2]*d,r,g,b)}}}
+let program,staticBuffer,actorBuffer,staticCount=0,actorCount=0,pLoc,vLoc,posLoc,colLoc,eyeLoc;
+function shader(type,source){let s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
+function setupGL(){if(!gl)throw Error('WebGLが利用できません。Edge/Chromeのハードウェアアクセラレーションを確認してください。');program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,'attribute vec3 aPos;attribute vec3 aColor;uniform mat4 uP;uniform mat4 uV;uniform vec3 uEye;varying vec3 vColor;varying float vDist;void main(){gl_Position=uP*uV*vec4(aPos,1.);vColor=aColor;vDist=length(aPos-uEye);}'));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,'precision mediump float;varying vec3 vColor;varying float vDist;void main(){float f=smoothstep(21.,65.,vDist);gl_FragColor=vec4(mix(vColor,vec3(.61,.79,.89),f),1.);}'));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);posLoc=gl.getAttribLocation(program,'aPos');colLoc=gl.getAttribLocation(program,'aColor');pLoc=gl.getUniformLocation(program,'uP');vLoc=gl.getUniformLocation(program,'uV');eyeLoc=gl.getUniformLocation(program,'uEye');staticBuffer=gl.createBuffer();actorBuffer=gl.createBuffer();gl.enable(gl.DEPTH_TEST);gl.clearColor(.53,.76,.89,1);gl.enableVertexAttribArray(posLoc);gl.enableVertexAttribArray(colLoc)}
+function rebuild(){let a=[];for(let b of cube.values())cuboid(a,b.x,b.y,b.z,1,1,1,b.color,true,b.kind==='ground');gl.bindBuffer(gl.ARRAY_BUFFER,staticBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);staticCount=a.length/6;state.dirty=false}
+function drawBuffer(buffer,count){gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.vertexAttribPointer(posLoc,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(colLoc,3,gl.FLOAT,false,24,12);gl.drawArrays(gl.TRIANGLES,0,count)}
+let lastActors=-1,lastActorHidden=null;function avatars(t){const hidden=explorationOver();if(t-lastActors<.04&&hidden===lastActorHidden)return;lastActors=t;lastActorHidden=hidden;let a=[];actorGeometry(a,t,cuboid);coinGeometry(a,t,cuboid);gl.bindBuffer(gl.ARRAY_BUFFER,actorBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.DYNAMIC_DRAW);actorCount=a.length/6}
+function render(t){if(!gl){renderSoftware(t);drawLabels(t);return}let d=Math.min(devicePixelRatio||1,touchMode()?1:1.35),w=Math.round(cv.clientWidth*d),h=Math.round(cv.clientHeight*d);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;gl.viewport(0,0,w,h)}if(state.dirty&&!net.game)rebuild();gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);const eye=[state.x,state.y+1.62,state.z];gl.uniformMatrix4fv(pLoc,false,projection(Math.PI/2.5,w/Math.max(1,h),.05,80));gl.uniformMatrix4fv(vLoc,false,view(eye,dir()));gl.uniform3fv(eyeLoc,eye);if(net.game)renderWorldChunks();else drawBuffer(staticBuffer,staticCount);avatars(t);drawBuffer(actorBuffer,actorCount);drawLabels(t);state.frames++}
+
+let softwareFaces=[];
+function polyFaces(out,x,y,z,w,h,d,col,occlusion=false,ground=false){
+ for(let f of faces){if(occlusion&&solid(x+f.n[0],y+f.n[1],z+f.n[2]))continue;
+ let verts=f.v.map(v=>[x+v[0]*w,y+v[1]*h,z+v[2]*d]);let center=verts.reduce((s,p)=>s.map((v,i)=>v+p[i]/4),[0,0,0]);out.push({verts,normal:f.n,center,color:(ground&&f.n[1]===0?[.46,.33,.2]:col).map(v=>clamp(v*f.shade,0,1))})}
+}
+function rebuildSoftware(){softwareFaces=[];for(let b of cube.values())polyFaces(softwareFaces,b.x,b.y,b.z,1,1,1,b.color,true,b.kind==='ground');state.dirty=false}
+function actorFaces(t,out){actorGeometry(out,t,polyFaces);coinGeometry(out,t,polyFaces)}
+function clipNear(v,near=.08){let out=[];for(let i=0;i<v.length;i++){let a=v[i],b=v[(i+1)%v.length],ia=a[2]>=near,ib=b[2]>=near;if(ia)out.push(a);if(ia!==ib){let t=(near-a[2])/(b[2]-a[2]);out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,near])}}return out}
+let lastSoftwareT=-1;
+function renderSoftware(t){
+ if(t-lastSoftwareT<.05&&!state.dirty)return;lastSoftwareT=t;
+ let scale=Math.min(devicePixelRatio||1,1.0),w=Math.round(cv.clientWidth*scale),h=Math.round(cv.clientHeight*scale);
+ if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}if(state.dirty&&!net.game)rebuildSoftware();
+ const ctx=fallback,eye=[state.x,state.y+1.62,state.z],forward=dir(),right=[Math.cos(state.yaw),0,Math.sin(state.yaw)],up=cross(right,forward);
+ const focal=h/(2*Math.tan(Math.PI/5)),cx=w/2,cy=h/2,sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#72b2e5');sky.addColorStop(.75,'#bbdce7');sky.addColorStop(1,'#d3e6dd');ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+ function transform(v){let a=[v[0]-eye[0],v[1]-eye[1],v[2]-eye[2]];return[dot(a,right),dot(a,up),dot(a,forward)]}
+ const dynamic=[];actorFaces(t,dynamic);const drawn=[];
+ for(let f of (net.game?visibleChunks(25).flatMap(v=>getChunk(v,true).faces||[]):softwareFaces).concat(dynamic)){let delta=f.center.map((v,i)=>eye[i]-v);if(dot(f.normal,delta)<=0)continue;let cp=transform(f.center);if(cp[2]<-1.5||cp[2]>(net.game?28:66))continue;let vv=clipNear(f.verts.map(transform));if(vv.length<3)continue;let projected=vv.map(p=>[cx+p[0]*focal/p[2],cy-p[1]*focal/p[2]]);let xs=projected.map(p=>p[0]),ys=projected.map(p=>p[1]);if(Math.max(...xs)<0||Math.min(...xs)>w||Math.max(...ys)<0||Math.min(...ys)>h)continue;
+ let depth=vv.reduce((s,p)=>s+p[2],0)/vv.length;let fog=clamp((depth-20)/43,0,.8);let col=f.color.map((c,i)=>Math.round((c*(1-fog)+[.61,.79,.89][i]*fog)*255));drawn.push({depth,projected,col})}
+ drawn.sort((a,b)=>b.depth-a.depth);ctx.lineJoin='round';for(let p of drawn){ctx.beginPath();p.projected.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle='rgb('+p.col.join(',')+')';ctx.fill();ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=.55;ctx.stroke()}
+ state.frames++;
+}
+function recoverFall(){
+ const safe=safeRespawn(net.game?.holes,net.game?.blocks,state.x,state.z,net.game);
+ Object.assign(state,safe,{vy:0,grounded:false,respawning:true,flight:null});clearInputs();
+ toast('落下！ 安全な地面の上空から復帰'); 
+}
+function movement(dt){
+ if(!state.started||state.finished||state.show||encounterBlocked()||explorationOver()||!$('shopPanel').hidden)return;
+ if(state.flight){const step=stepTrampoline(state,state.flight,dt,collide);Object.assign(state,{x:step.x,y:step.y,z:step.z,vy:step.vy,flight:step.flight,grounded:step.landed});if(step.y<FALL_LIMIT){recoverFall();return}if(step.landed){state.respawning=false;toast('着地！')};return}
+ let f=controls.forward,r=controls.right,k=state.keys;
+ if(k.has('KeyW')||k.has('ArrowUp'))f++;if(k.has('KeyS')||k.has('ArrowDown'))f--;
+ if(k.has('KeyD')||k.has('ArrowRight'))r++;if(k.has('KeyA')||k.has('ArrowLeft'))r--;
+ if(state.respawning){f=r=0}
+ let l=Math.max(1,Math.hypot(f,r)),speed=(k.has('ShiftLeft')?6.1:4.0)*(active(net.world[net.uid],'speed',serverNow())?1.5:1)*(active(net.world[net.uid],'slow',serverNow())?.65:1),dx=(Math.sin(state.yaw)*f+Math.cos(state.yaw)*r)/l*speed*dt,dz=(-Math.cos(state.yaw)*f+Math.sin(state.yaw)*r)/l*speed*dt;
+ if(active(net.world[net.uid],'ice',serverNow())){state.slideX=(state.slideX||0)*.88+dx*.12;state.slideZ=(state.slideZ||0)*.88+dz*.12;dx=state.slideX;dz=state.slideZ}else{state.slideX=dx;state.slideZ=dz}
+ if(!collide(state.x+dx,state.y,state.z))state.x+=dx;if(!collide(state.x,state.y,state.z+dz))state.z+=dz;
+ if(k.has('Space')&&state.grounded&&!state.respawning){state.vy=active(net.world[net.uid],'jump',serverNow())?8.7:5.9;state.grounded=false}
+ state.vy-=(net.game?.event?.kind==='LOW GRAVITY'?9:15)*dt;let travel=state.vy*dt,n=Math.max(1,Math.ceil(Math.abs(travel)/.14)),step=travel/n;
+ state.grounded=false;
+ for(let i=0;i<n;i++){let ny=state.y+step;if(ny<FALL_LIMIT){recoverFall();return}if(collide(state.x,ny,state.z)){
+ // Resolve contact to within 2mm, including short steps down into pits.
+ let lo=0,hi=1;for(let j=0;j<9;j++){let m=(lo+hi)/2;if(collide(state.x,state.y+step*m,state.z))hi=m;else lo=m}
+ state.y+=step*lo;if(step<0){state.grounded=true;state.respawning=false}state.vy=0;break;
+ }else state.y=ny;}
+}
+function mouse(dx,dy){const turn=dx*.0025;if(state.flight)state.flight=steerFlight(state.flight,turn);state.yaw+=turn;state.pitch=clamp(state.pitch-dy*.0025,-1.48,1.48)}
+function lock(){if(touchMode()||document.pointerLockElement===cv||state.show||encounterBlocked()||!state.started||state.finished)return;initSound();const fail=()=>toast('マウスを押したままドラッグして視点を変えられます');if(cv.requestPointerLock)try{let p=cv.requestPointerLock();if(p?.catch)p.catch(fail);}catch{fail()}else fail()}
+
+function unlock(){if(document.pointerLockElement===cv)document.exitPointerLock()}
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement===cv&&!state.show)mouse(e.movementX,e.movementY)});
+document.addEventListener('pointerlockchange',()=>{$('resume').hidden=!!document.pointerLockElement||!state.started||state.show||state.finished||touchMode()});
+document.addEventListener('pointerlockerror',()=>toast('マウスを押したままドラッグして視点を操作できます'));
+document.addEventListener('keydown',e=>{if(duelActive(net.game,net.uid))return;
+ if(!e.repeat&&state.started&&!state.finished&&!state.show){if(e.code==='KeyX'){e.preventDefault();useFreeze();return}if(e.code==='KeyG'){e.preventDefault();throwBall();return}if(e.code==='KeyV'){e.preventDefault();inviteDuel();return}if(e.code==='KeyY'&&incomingDuel()){e.preventDefault();replyDuel(true);return}if(e.code==='KeyN'&&incomingDuel()){e.preventDefault();replyDuel(false);return}}
+ if(e.code==='KeyT'&&(net.quiz?.phase==='ready'||(!net.quiz&&net.game?.exploreMs===0&&state.started&&!state.finished))){e.preventDefault();if(!e.repeat)startTest();return}if(e.code==='KeyF'&&!e.repeat&&!encounterBlocked()){e.preventDefault();toggleShop();return}if(state.show||encounterBlocked()||!$('shopPanel').hidden||!state.started||state.finished)return;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','ShiftLeft'].includes(e.code)){state.keys.add(e.code);e.preventDefault()}if(e.code==='Digit1')selectMat('wood');if(e.code==='Digit2')selectMat('stone');if(e.code==='Digit3')selectMat('gem');if(e.code==='KeyE')makeBlock();if(e.code==='KeyQ')removeBlock()});document.addEventListener('keyup',e=>state.keys.delete(e.code));window.addEventListener('blur',clearInputs);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearInputs()});
+// Free pointer: drag only. Release/reposition/re-grab at a screen edge.
+function endDrag(){state.mouseDrag=null;cv.classList.remove('dragging')}
+cv.addEventListener('pointermove',e=>{
+ if(!state.started||state.finished||state.show||explorationOver()||document.pointerLockElement===cv)return;
+ let m=state.mouseDrag;if(!m||m.id!==e.pointerId)return;
+ if(!m.touch&&e.buttons===0){endDrag();return}
+ let dx=e.clientX-m.x,dy=e.clientY-m.y;m.travel+=Math.hypot(dx,dy);
+ if(m.touch||m.travel>=4){m.moved=true;mouse(dx,dy)}
+ m.x=e.clientX;m.y=e.clientY;
+});
+cv.addEventListener('pointerdown',e=>{
+ if(!state.started||state.show||encounterBlocked()||state.finished||explorationOver()||state.mouseDrag)return;initSound();
+ if(document.pointerLockElement===cv){if(e.button===0)makeBlock();else if(e.button===2)removeBlock();return}
+ if(e.pointerType==='mouse'&&e.button!==0&&e.button!==2)return;
+ e.preventDefault();state.mouseDrag={id:e.pointerId,x:e.clientX,y:e.clientY,touch:e.pointerType!=='mouse'||touchMode(),button:e.button,moved:false,travel:0};cv.classList.add('dragging');cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointerup',e=>{
+ const m=state.mouseDrag;if(!m||m.id!==e.pointerId)return;
+ endDrag();
+ if(!m.moved&&!m.touch&&!state.show&&!state.finished&&!explorationOver()){
+  if(m.button===0)makeBlock();else if(m.button===2)removeBlock()
+ }
+});
+for(const event of ['pointercancel','lostpointercapture'])cv.addEventListener(event,e=>{if(state.mouseDrag?.id===e.pointerId)endDrag()});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+document.querySelectorAll('#hotbar button').forEach(b=>b.onclick=()=>selectMat(b.dataset.m));$('resume').onclick=()=>lock();
+function releaseStick(){controls.stickId=null;controls.right=controls.forward=0;$('stickKnob').style.transform='translate(-50%,-50%)'}
+function releaseJump(){controls.jumpId=null;state.keys.delete('Space')}
+function clearInputs(){state.keys.clear();releaseStick();releaseJump();endDrag()}
+function updateStick(e){const b=$('stick').getBoundingClientRect(),radius=Math.min(b.width,b.height)*.34,v=stickVector(e.clientX-(b.left+b.width/2),e.clientY-(b.top+b.height/2),radius);controls.right=v.right;controls.forward=v.forward;$('stickKnob').style.transform='translate(calc(-50% + '+v.knobX+'px),calc(-50% + '+v.knobY+'px))'}
+$('stick').addEventListener('pointerdown',e=>{if(!state.started||state.finished||state.show||controls.stickId!==null)return;e.preventDefault();controls.stickId=e.pointerId;$('stick').setPointerCapture(e.pointerId);updateStick(e)});
+$('stick').addEventListener('pointermove',e=>{if(controls.stickId===e.pointerId)updateStick(e)});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])$('stick').addEventListener(event,e=>{if(controls.stickId===e.pointerId)releaseStick()});
+$('touchJump').addEventListener('pointerdown',e=>{if(!state.started||state.show||state.finished)return;e.preventDefault();controls.jumpId=e.pointerId;$('touchJump').setPointerCapture(e.pointerId);state.keys.add('Space')});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])$('touchJump').addEventListener(event,e=>{if(controls.jumpId===e.pointerId)releaseJump()});
+$('touchBuild').onclick=makeBlock;$('touchBreak').onclick=removeBlock;
+$('mobileRank').onclick=()=>{const open=$('mobileRank').getAttribute('aria-expanded')!=='true';$('mobileRank').setAttribute('aria-expanded',String(open));$('leader').classList.toggle('mobile-open',open)};
+function mobileLayout(){document.body.classList.toggle('touch-layout',touchMode());$('mobileRank').hidden=!touchMode();if(touchMode()){$('resume').hidden=true;unlock()}else $('leader').classList.remove('mobile-open')}
+$('controlMode').onchange=()=>{controlOverride=$('controlMode').value;clearInputs();mobileLayout()};window.addEventListener('resize',mobileLayout);mobileLayout();
+$('typed').onsubmit=e=>{e.preventDefault();if($('entry').value.trim())requestAnswer($('entry').value)};
+$('backToWorld').onclick=()=>{if(net.quiz?.phase==='feedback')sendAction('next',{id:net.quiz.id})};$('leaveWorld').onclick=()=>{if(net.quiz?.phase==='feedback')sendAction('next',{id:net.quiz.id,answer:'world'})};
+const map=$('minimap').getContext('2d');
+let lastHUD=0;function loop(t){try{const dt=Math.min(.05,Math.max(0,(t-(state.last||t))/1000));state.last=t;movement(dt);onlineTick(t);if(t>=state.toastUntil)$('toast').style.visibility='hidden';render(t/1000);if(t-lastHUD>150){onlineHud(t);lastHUD=t}requestAnimationFrame(loop)}catch(e){console.error(e);$('error').textContent='3D処理のエラー：'+e.message;$('start').hidden=false}}
+function reset(){
+ if(net.online||net.joining)leaveOnline();clearMesh();
+ closeShop();state.started=false;state.finished=false;state.coins=state.earned=state.correct=state.built=0;state.show=false;$('readyTest').hidden=true;document.body.classList.remove('test-ready');clearInputs();state.x=-4.5;state.y=0;state.z=3.3;state.yaw=0;state.pitch=-.08;state.vy=0;state.flight=null;state.respawning=false;selectMat('wood');initWorld();$('quiz').hidden=true;$('end').hidden=true;$('start').hidden=false;$('resume').hidden=true;unlock();
+ onlineHud(performance.now())
+}
+$('reset').onclick=reset;$('again').onclick=reset;
+$('play').onclick=async()=>{initSound();try{await startDemo()}catch(e){$('error').textContent=e.message}};
+let fb=null,r=null;
+const serverNow=()=>net.demo?Date.now():fb?.now()??Date.now();
+function watchNet(p,fn){net.subs.push(r.watch(p,fn,e=>{$('joinStatus').textContent=e.message;toast('同期エラー：'+e.message)}))}
+async function joinClass(e){
+ e.preventDefault();initSound();if(net.joining||net.online)return;net.joining=true;$('join3d').disabled=true;$('play').disabled=true;
+ try{
+  const code=cleanCode($('room3d').value),name=cleanNickname($('nick3d').value);if(!/^[A-Z2-9]{12}$/.test(code)||!validNickname(name))throw Error('英字から始まる仮名（BlueFoxなど）と12桁の半角コードを確認してください');
+  $('joinStatus').textContent='接続中…';fb=await firebase();r=access(fb,code);net.code=code;net.uid=fb.uid;
+  const meta=await r.get('meta');if(!meta||meta.expires<=serverNow())throw Error('ルームが存在しないか終了しました');
+  if(meta.owner===net.uid)throw Error('教員は教員用画面で管理してください');
+  const prev=await r.get('members/'+net.uid);if(!prev){if(!meta.open)throw Error('大会は開始済みです');await r.set('members/'+net.uid,{name,joined:serverNow()})}
+  net.online=true;net.demo=false;net.joined=true;$('joinStatus').textContent='参加済み：教員が大会を開始するまでお待ちください。';
+  watchNet('game',v=>{if(v)syncGame(v)});
+  watchNet('sessions/'+net.uid,v=>syncQuiz(v||null));
+  watchNet('positions',v=>{net.positions=v||{};net.offset=serverNow()-Date.now()});
+  watchNet('meta',v=>{if(!v&&net.online)endClass()});
+  net.subs.push(fb.d.onValue(fb.d.ref(fb.db,'.info/connected'),snap=>{if(snap.val()&&net.online){fb.d.onDisconnect(r.ref('positions/'+net.uid)).remove().catch(()=>{});net.lastSent=0;net.lastPos=''}}));
+ }catch(err){leaveOnline();$('joinStatus').textContent='参加エラー：'+err.message}finally{net.joining=false;$('join3d').disabled=net.online;$('play').disabled=net.online}
+}
+async function startDemo(){
+ if(net.online||net.joining)return;
+ net.localDeck=parseArenaCSV(await (await fetch('arena-sample.csv')).text());net.online=true;net.demo=true;net.uid='demo';net.localSessions={};net.offset=0;net.lastWarp=0;net.lastLaunch=0;
+ syncGame(initialGame({demo:{name:'YOU',joined:Date.now()}},Date.now(),{minutes:10,batchSize:5,expansion:true,worldVersion:2,encounters:true,monsterEnabled:true,blueCount:1,redCount:1,freezeEnabled:false,duelEnabled:false}));syncQuiz(null)
+}
+function leaveOnline(){
+ monsterVisual.clear();
+ if(fb&&r&&net.online&&!net.demo){fb.d.onDisconnect(r.ref('positions/'+net.uid)).cancel().catch(()=>{});r.remove('positions/'+net.uid).catch(()=>{})}
+ for(const u of net.subs)u();Object.assign(net,{online:false,demo:false,joining:false,joined:false,world:{},game:null,positions:{},quiz:null,plot:null,pending:0,lastSent:0,lastPos:'',sentAt:0,signature:'',lastQuizKey:'',code:'',uid:'',subs:[],localDeck:[],localSessions:{},pickCooldown:0,pendingPick:null,lastWarp:0,lastLaunch:0,padCooldown:0,shopTarget:null});
+ $('join3d').disabled=false;$('play').disabled=false;$('joinStatus').textContent='';$('reset').textContent='⟳ 初期化';$('again').textContent='もう一度遊ぶ';
+}
+const CHUNK=16,meshChunks=new Map(),stockChunks=new Map();
+const chunkId=(x,z)=>Math.floor(x/CHUNK)+','+Math.floor(z/CHUNK);
+let meshVersion=null,meshEdits={},meshPlots=new Map(),worldMapCanvas=null;
+function clearMesh(){for(const v of meshChunks.values())if(gl&&v.buffer)gl.deleteBuffer(v.buffer);meshChunks.clear();stockChunks.clear();meshVersion=null;meshEdits={};meshPlots.clear();worldMapCanvas=null}
+function dirtyAt(x,z){for(const [dx,dz] of [[0,0],[-1,0],[1,0],[0,-1],[0,1]]){const c=meshChunks.get(chunkId(x+dx,z+dz));if(c)c.dirty=true}}
+function updateClassWorld(){
+ const g=net.game,version=g.worldVersion||0,roster=JSON.stringify(Object.entries(net.world).map(([id,p])=>[id,p.plot]));
+ const fresh=meshVersion!==version+roster;
+ if(fresh){clearMesh();meshVersion=version+roster;
+  for(const b of [...platforms,...landmarkBlocks(g)]){let id=chunkId(b.x,b.z);if(!stockChunks.has(id))stockChunks.set(id,[]);stockChunks.get(id).push(b)}
+  for(const [id,p] of Object.entries(net.world)){const o=plotOrigin(p.plot);for(let x=0;x<4;x++)for(let z=0;z<4;z++)meshPlots.set((o.x+x)+','+(o.z+z),id===net.uid?colors.own:colors.border)}
+ }
+ const edits={};for(const kind of ['holes','blocks','barriers'])for(const [id,b] of Object.entries(g[kind]||{}))edits[kind+':'+id]=b;
+ for(const id of new Set([...Object.keys(edits),...Object.keys(meshEdits)])){const a=meshEdits[id],b=edits[id];if(JSON.stringify(a)!==JSON.stringify(b)){const v=b||a;dirtyAt(v.x,v.z)}}
+ meshEdits=edits;state.dirty=false;owned.clear();for(const b of Object.values(g.blocks||{}))if(b.owner===net.uid)owned.add(key(b.x,b.y,b.z));
+}
+function chunkGeometry(cx,cz,draw){
+ const g=net.game,id=cx+','+cz,a=[],l=worldLimits(g),x0=cx*CHUNK,z0=cz*CHUNK;
+ for(let x=Math.max(x0,l.min);x<=Math.min(x0+CHUNK-1,l.max);x++)for(let z=Math.max(z0,l.min);z<=Math.min(z0+CHUNK-1,l.max);z++){
+  const shade=((x*9173+z*4927)%11+11)%11*.004,c=colors.grass.map(v=>clamp(v+shade,0,1)),plot=meshPlots.get(x+','+z);
+  for(let y=-GROUND_DEPTH;y<=-1;y++)if(worldTerrainSolid(g,x,y,z)){
+   // Skip cubes buried on all six faces before allocating vertices.
+   if(y===-GROUND_DEPTH&&![[0,1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]].some(([dx,dy,dz])=>!solid(x+dx,y+dy,z+dz)))continue;
+   const col=y===-1?(plot||(g.expansion&&x>=-22&&x<=22&&z>=14&&z<=17?[.41,.55,.68]:c)):isNewWorld(g)&&y===-2&&riverCell(x,z,g)?[.14,.49+shade,.72]:y===-2?[.46+shade,.32+shade,.19+shade]:[.39+shade,.41+shade,.43+shade];
+   draw(a,x,y,z,1,1,1,col,true,y===-1)
+  }
+ }
+ for(const b of stockChunks.get(id)||[])if(!b.area||baseLandmark(g,b.x,b.y,b.z))draw(a,b.x,b.y,b.z,1,1,1,b.color||[.63,.65,.66],true,false);
+ for(const b of Object.values(g.blocks||{}))if(chunkId(b.x,b.z)===id&&M[b.type])draw(a,b.x,b.y,b.z,1,1,1,M[b.type].color,true,false);
+ for(const b of Object.values(g.barriers||{}))if(chunkId(b.x,b.z)===id)draw(a,b.x,b.y,b.z,1,1,1,[.38,.72,.84],true,false);
+ return a;
+}
+function visibleChunks(radius){
+ const l=worldLimits(net.game),out=[];
+ for(let cx=Math.max(Math.floor(l.min/CHUNK),Math.floor((state.x-radius)/CHUNK));cx<=Math.min(Math.floor(l.max/CHUNK),Math.floor((state.x+radius)/CHUNK));cx++)for(let cz=Math.max(Math.floor(l.min/CHUNK),Math.floor((state.z-radius)/CHUNK));cz<=Math.min(Math.floor(l.max/CHUNK),Math.floor((state.z+radius)/CHUNK));cz++){
+  const d=Math.hypot(Math.max(cx*CHUNK-state.x,0,state.x-(cx+1)*CHUNK),Math.max(cz*CHUNK-state.z,0,state.z-(cz+1)*CHUNK));if(d<=radius)out.push({cx,cz,d,id:cx+','+cz});
+ }return out.sort((a,b)=>a.d-b.d);
+}
+function getChunk(v,software=false){
+ let c=meshChunks.get(v.id);if(!c){c={dirty:true};meshChunks.set(v.id,c)}
+ if(c.dirty){const a=chunkGeometry(v.cx,v.cz,software?polyFaces:cuboid);if(software)c.faces=a;else{c.buffer??=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,c.buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);c.count=a.length/6}c.dirty=false}
+ return c;
+}
+function renderWorldChunks(){
+ // Build nearby chunks first; gradually fill the distant landscape. Reuse all
+ // unchanged GPU buffers even when another learner alters a block.
+ for(const [id,c] of meshChunks){const [x,z]=id.split(',').map(Number);if(Math.hypot((x+.5)*CHUNK-state.x,(z+.5)*CHUNK-state.z)>88){if(c.buffer)gl.deleteBuffer(c.buffer);meshChunks.delete(id)}}let built=0;for(const v of visibleChunks(55)){let c=meshChunks.get(v.id);if(!c||c.dirty){if((!c&&built>=3&&v.d>16))continue;c=getChunk(v);built++}if(c.count)drawBuffer(c.buffer,c.count)}
+}
+function syncGame(v){
+ net.game=v;net.world=v.players||{};const mine=net.world[net.uid];if(!mine)return;
+ if(net.plot===null){net.plot=mine.plot;const o=plotOrigin(net.plot);state.x=o.x+2;state.z=o.z+5.35;state.y=0;state.yaw=mine.plot%2?-Math.PI/2:Math.PI/2;state.pitch=-.08;state.vy=0}
+ const sig=JSON.stringify([Object.entries(net.world).map(([id,p])=>[id,p.plot]),v.worldVersion||0,v.blocks||{},v.holes||{},v.barriers||{}]);
+ if(sig!==net.signature){net.signature=sig;updateClassWorld()}
+ // A player overlapping a newly synchronized block is gently moved upward.
+ if(collide(state.x,state.y,state.z)){for(let y=state.y+.15;y<=worldLimits(v).maxPosY-1;y+=.15)if(!collide(state.x,y,state.z)){state.y=y;state.vy=0;break}}
+ if(mine.warp&&mine.warp.seq!==net.lastWarp){net.lastWarp=mine.warp.seq;Object.assign(state,{x:mine.warp.x,y:mine.warp.y,z:mine.warp.z,vy:0,flight:null,grounded:false});clearInputs()}if(mine.launch&&mine.launch.seq!==net.lastLaunch){net.lastLaunch=mine.launch.seq;if(serverNow()-mine.launch.at<4000){if(Number.isFinite(mine.launch.vx)){Object.assign(state,{x:mine.launch.x,y:mine.launch.y,z:mine.launch.z,flight:{vx:mine.launch.vx,vz:mine.launch.vz,vy:mine.launch.vy,gravity:mine.launch.gravity},vy:mine.launch.vy,yaw:Math.atan2(mine.launch.vx,-mine.launch.vz),grounded:false,respawning:false})}else{state.vy=10.2;state.grounded=false;state.flight=null}}}
+ state.coins=mine.coins;state.earned=mine.earned;state.correct=mine.correct;state.built=mine.built;
+ if(net.pending&&mine.ack>=net.pending){if(net.pendingPick&&mine.picked>net.pendingPick.before)coinSound(net.pendingPick.kind);else if(mine.feedback?.includes('宝箱発見')||mine.feedback?.includes('イベントコイン')||mine.feedback?.includes('宝石 +')||mine.feedback?.includes('金鉱 +'))coinSound('gold');net.pendingPick=null;net.pending=0;if(net.quiz?.phase==='ready')$('beginTest').disabled=false;if(mine.feedback)toast(mine.feedback)}
+ if(v.status==='finished'){endClass();return}
+ if(!state.started){state.started=true;state.finished=false;$('start').hidden=true;$('resume').hidden=touchMode();$('reset').textContent='退出';$('again').textContent='ロビーに戻る';toast('スタート！ 共有コインを集めよう')}
+}
+function syncQuiz(v){
+ if(!net.online||state.finished)return;net.quiz=v;
+ const k=v?v.id+':'+v.phase:'none';if(k===net.lastQuizKey)return;net.lastQuizKey=k;
+ $('readyTest').hidden=true;document.body.classList.remove('test-ready');
+ if(!v){state.show=false;$('quiz').hidden=true;clearInputs();if(state.started)$('resume').hidden=touchMode();return}
+ state.show=true;state.flight=null;closeShop();clearInputs();unlock();$('resume').hidden=true;
+ if(v.phase==='ready'){
+  $('quiz').hidden=true;document.body.classList.add('test-ready');$('readyTest').hidden=false;$('beginTest').disabled=false;
+  $('readyTitle').textContent=touchMode()?'ボタンをタップしてテストを受けてください':'Tを押してテストを受けてください';
+  $('beginTest').textContent=touchMode()?'▶ テストを開始':'▶ テストを開始（T）';return;
+ }$('quiz').hidden=false;
+ $('qtitle').textContent='SET '+v.batch+' · '+v.step+' / '+v.total+'問 · '+(v.type==='choice'?'4択':'記述')+(v.review?' · 復習':'');
+ $('question').textContent=v.question;$('choices').replaceChildren();$('entry').value='';$('typed').hidden=v.type==='choice';
+ $('entry').disabled=v.phase!=='question';$('typed').querySelector('button').disabled=v.phase!=='question';
+ $('message').className=v.phase==='feedback'?(v.ok?'correct':'wrong'):'';
+ $('message').textContent=v.phase==='feedback'?(v.ok?'正解！ +'+v.reward+'コイン'+(v.bonus?' · 連続正解 +'+v.bonus:'')+(v.reviewBonus?' · 復習 +'+v.reviewBonus:'')+(v.free?' · 無料アイテム券！':''):(v.timedOut?'時間切れ。':'不正解。')+' 正答：'+v.correctText):'正解で30コイン＋速答ボーナス最大5！';
+ const feedback=v.phase==='feedback';$('backToWorld').disabled=!feedback;$('backToWorld').hidden=v.step===v.total;$('backToWorld').textContent='次の問題へ';$('leaveWorld').hidden=false;$('leaveWorld').disabled=!feedback;
+ if(v.type==='choice'){for(const [i,text] of v.options.entries()){let b=document.createElement('button');b.textContent=(i+1)+'. '+text;b.disabled=v.phase!=='question';if(v.phase==='feedback'){if(String(i+1)===String(v.correctAnswer))b.className='correct';else if(String(i+1)===v.answer)b.className='wrong'}b.onclick=()=>requestAnswer(String(i+1));$('choices').append(b)}}
+ else if(v.phase==='feedback')$('entry').value=v.answer;
+ if(v.phase==='question'&&v.type==='text')$('entry').focus()
+}
+function startTest(){if(net.pending||state.finished||!state.started||duelActive(net.game,net.uid))return;initSound();if(net.quiz?.phase==='ready'){$('beginTest').disabled=true;sendAction('next',{id:net.quiz.id})}else if(!net.quiz&&net.game?.exploreMs===0){closeShop();sendAction('next',{id:'free'})}}
+$('beginTest').onclick=startTest;$('freeQuiz').onclick=startTest;
+function requestAnswer(value){if(net.quiz?.phase!=='question'||serverNow()>net.quiz.deadline||net.pending)return;for(const b of $('choices').children)b.disabled=true;$('entry').disabled=true;$('typed').querySelector('button').disabled=true;$('message').textContent='採点中…';sendAction('answer',{id:net.quiz.id,answer:String(value).slice(0,120)})}
+function pos(){return{x:Math.round(state.x*100)/100,y:Math.max(-5,Math.round(state.y*100)/100),z:Math.round(state.z*100)/100}}
+async function sendAction(op,extras={}){
+ if(!net.online||state.finished||!net.game||net.pending)return;
+ const mine=net.world[net.uid];if(!mine)return;
+ const p=pos(),seq=mine.ack+1;net.pending=seq;if(op==='pick')net.pendingPick={kind:net.game.coins?.[extras.id]?.kind,before:mine.picked||0};
+ let req={op,seq,at:serverNow(),...extras,px:p.x,py:p.y,pz:p.z};
+ try{
+  if(net.demo){let q=net.localSessions;applyAction(net.game,q,net.localDeck,net.uid,req,{...p,at:req.at},serverNow());syncGame(net.game);syncQuiz(q[net.uid]||null);return}
+  // A single atomic multi-location write stamps the position and request together.
+  const at=fb.d.serverTimestamp();await r.update({['positions/'+net.uid]:{...p,at},['requests/'+net.uid]:{...req,at}});
+  net.lastSent=performance.now();net.sentAt=net.lastSent;net.lastPos=[p.x,p.y,p.z].join(',');
+ }catch(e){net.pending=0;net.pendingPick=null;$('beginTest').disabled=false;toast('操作送信エラー：'+e.message);if(net.quiz?.phase==='question'){net.lastQuizKey='';syncQuiz(net.quiz)}}
+}
+function onlineBuild(op){
+ if(!state.started||state.finished||state.show||encounterBlocked()||explorationOver()||!$('shopPanel').hidden||net.pending||!net.game)return;
+ const ray=raycast([state.x,state.y+1.62,state.z],dir());if(!ray)return toast('ブロックを狙ってください');
+ let b=op==='place'?ray.place:ray.hit;if(!b)return;
+ const {x,y,z}=b;
+ if(op==='place'){if(!bounds(x,y,z,net.game)||!canBuild(net.game,net.world[net.uid],x,y,z))return toast('自分の土地・共有建築帯・共有建造物の敷地に設置できます');if(state.coins<M[state.material].price)return toast('コインが足りません');return sendAction('place',{x,y,z,type:state.material})}
+ if(terrainBounds(x,y,z,net.game)&&worldTerrainSolid(net.game,x,y,z))return sendAction('remove',{x,y,z});
+ if(baseLandmark(net.game,x,y,z)&&!net.game.blocks?.[blockKey(x,y,z)])return sendAction('remove',{x,y,z});
+ const target=net.game.blocks?.[blockKey(x,y,z)];if(!target)return toast('このブロックは撤去できません');if(target.owner!==net.uid&&state.coins<REMOVE_COST)return toast('相手のブロック撤去には20コイン必要です');
+ sendAction('remove',{x,y,z});
+}
+function onlineTick(t){
+ if(!state.started||state.finished||!net.game)return;
+ if(net.demo&&t-(net.lastDemoTick||0)>=100){net.lastDemoTick=t;stepClock(net.game,net.localSessions,net.localDeck,serverNow(),{[net.uid]:{...pos(),hx:Math.sin(state.yaw),hz:-Math.cos(state.yaw),at:serverNow()}});syncGame(net.game);syncQuiz(net.localSessions[net.uid]||null)}
+ if(state.finished)return;
+ if(net.quiz&&net.quiz.phase!=='ready'){const v=net.quiz,left=v.phase==='question'?Math.max(0,v.deadline-serverNow()):Math.max(0,v.advanceAt-serverNow());$('qtime').textContent=v.phase==='question'?Math.ceil(left/1000)+'秒':(net.game.manualReturn?'選択待ち':'次へ');$('qbar').firstElementChild.style.width=clamp(left/(v.phase==='question'?v.seconds*10:net.game.manualReturn?12.5:40),0,100)+'%'}
+ const p=pos(),pstr=[p.x,p.y,p.z].join(',');
+ if(!net.demo&&!net.pending&&t-net.lastSent>=400&&(pstr!==net.lastPos||t-net.sentAt>=4000)){net.lastSent=t;net.sentAt=t;net.lastPos=pstr;r.set('positions/'+net.uid,{...p,at:fb.d.serverTimestamp()}).catch(e=>toast('位置同期エラー：'+e.message))}
+ if(!state.show&&!encounterBlocked()&&!explorationOver()&&$('shopPanel').hidden&&!net.pending&&t>=net.pickCooldown){const mine=net.world[net.uid];
+ const item=Object.entries(net.game?.encounter?.items||{}).find(([id,c])=>Math.hypot(p.x-c.x,p.z-c.z)<.9&&Math.abs(p.y+.82-c.y)<.65&&(c.kind==='freeze'?!mine?.power?.freeze:(mine?.power?.balls||0)<RULES.ballMax));if(item){net.pickCooldown=t+500;sendAction('pick',{id:'power:item:'+item[0]});return}
+ const mag=active(mine,'magnet',serverNow()),canEarn=!net.game.expansion||(mine?.fieldRound||0)<FIELD_CAP;const hit=canEarn&&Object.entries(net.game.coins||{}).find(([id,c])=>Math.hypot(p.x-c.x,p.z-c.z)<=(mag?2.9:.80)&&Math.abs(p.y+.82-c.y)<=(mag?.80:.56));
+  if(hit){net.pickCooldown=t+450;sendAction('pick',{id:hit[0]});return}
+  const loot=canEarn&&Object.entries(net.game.loot||{}).find(([id,c])=>{const v=lootPosition(c,serverNow());return Math.hypot(p.x-v.x,p.z-v.z)<.78&&Math.abs(p.y+.82-v.y)<.52});if(loot){net.pickCooldown=t+450;sendAction('pick',{id:'loot:'+loot[0]});return}
+  if(net.game.expansion&&t>=(net.padCooldown||0)){const pad=availablePads(net.game).find(v=>Math.hypot(p.x-v.x,p.z-v.z)<.65&&Math.abs(p.y-v.y)<.25);if(pad){net.padCooldown=t+4000;sendAction('pick',{id:'pad:'+pad.id})}}
+ }
+}
+function incomingDuel(){const d=duelFor(net.game,net.uid);return d?.phase==='offer'&&d.b===net.uid?d:null}
+function nearbyDuel(){
+ const g=net.game,e=g?.encounter,mine=net.world[net.uid],now=serverNow();
+ if(!e?.duelEnabled||net.demo||!mine||state.show||state.finished||encounterBlocked()||duelFor(g,net.uid)||(mine.duelReadyAt||0)>now||mine.nextAt<now+20000)return null;
+ return peers(now/1000).filter(p=>Math.hypot(p.x-state.x,p.z-state.z)<3.0&&Math.abs(p.y-state.y)<1.8&&(net.world[p.id]?.nextAt||0)>now+20000&&!duelFor(g,p.id)&&(net.world[p.id]?.duelReadyAt||0)<=now&&(e.pairCooldown?.[[net.uid,p.id].sort().join('|')]||0)<=now).sort((a,b)=>Math.hypot(a.x-state.x,a.z-state.z)-Math.hypot(b.x-state.x,b.z-state.z))[0]||null
+}
+function useFreeze(){if(net.world[net.uid]?.power?.freeze&&!encounterBlocked())sendAction('pick',{id:'power:freeze'})}
+function nearestMonster(){return activeMonsters(net.game).filter(m=>m.hp>0&&m.until>serverNow()&&Math.abs(m.y-state.y)<=4).sort((a,b)=>Math.hypot(a.x-state.x,a.z-state.z)-Math.hypot(b.x-state.x,b.z-state.z))[0]||null}
+function throwBall(){const m=nearestMonster();if(m&&!encounterBlocked())sendAction('pick',{id:'power:throw:'+m.id})}
+function inviteDuel(){const target=nearbyDuel();if(target)sendAction('pick',{id:'duel:invite:'+target.id})}
+function replyDuel(yes){const d=incomingDuel();if(d)sendAction('pick',{id:'duel:'+(yes?'accept':'decline')+':'+d.id})}
+$('freezeUse').onclick=useFreeze;$('throwBall').onclick=throwBall;$('duelNearby').onclick=inviteDuel;$('duelAccept').onclick=()=>replyDuel(true);$('duelDecline').onclick=()=>replyDuel(false);
+$('duelForm').onsubmit=e=>{e.preventDefault();const d=duelFor(net.game,net.uid),answer=$('duelInput').value.trim();if(d?.phase==='active'&&answer&&!net.pending&&!d.answers?.[net.uid]&&serverNow()>=d.start&&serverNow()<=d.deadline)sendAction('answer',{id:'duel:type:'+d.id,answer:answer.slice(0,120)})}
+function renderEncounters(now){
+ const g=net.game,e=g?.encounter,mine=net.world[net.uid],playing=state.started&&!state.finished&&!!e,world=playing&&!state.show&&!explorationOver(),freeze=playing?Math.max(0,(mine?.effects?.freeze||0)-now):0;
+ const d=playing?duelFor(g,net.uid):null,dueling=d?.phase==='active',offer=d?.phase==='offer',incoming=offer&&d.b===net.uid,ms=activeMonsters(g).filter(m=>m.hp>0),m=nearestMonster(),target=world?nearbyDuel():null,ballCount=mine?.power?.balls||0;
+ $('encounterBar').hidden=!world||!!dueling||(!mine?.power?.freeze&&!ballCount&&!ms.length&&!target);$('freezeUse').hidden=!mine?.power?.freeze;$('freezeUse').disabled=!!net.pending||freeze>0||(e?.freezeReadyAt||0)>now;$('freezeUse').textContent='🧊 凍結 (X)'+((e?.freezeReadyAt||0)>now?' '+Math.ceil((e.freezeReadyAt-now)/1000)+'s':'');
+ $('throwBall').hidden=!ballCount;$('throwBall').disabled=!!net.pending||freeze>0||!m||m.hp<=0||Math.hypot(m.x-state.x,m.z-state.z)>RULES.ballRange;$('throwBall').textContent='⚪ 投げる '+ballCount+' (G)'+(m?' → '+(m.color==='red'?'赤鬼':'青鬼'):'');
+ $('duelNearby').hidden=!target;$('duelNearby').disabled=!!net.pending;$('duelNearby').textContent=target?'⚔ '+target.name+' と対戦 (V)':'⚔ 対戦 (V)';
+ $('monsterStatus').textContent=ms.length?ms.map(m=>(m.color==='red'?'🔴 赤鬼':'🔵 青鬼')+' '+m.hp+'HP').join(' ｜ ')+' / '+Math.max(0,Math.ceil((Math.max(...ms.map(m=>m.until))-now)/1000))+'秒':'';
+ $('encounterNotice').hidden=!world||dueling||!e?.notice||e.notice.until<=now;$('encounterNotice').textContent=e?.notice?.text||'';
+ $('freezeScreen').hidden=!world||!freeze;$('freezeTimer').textContent=freeze?'🧊 凍結 '+Math.ceil(freeze/1000)+'秒':'';
+ $('duelOffer').hidden=!playing||!world||!offer;$('duelOfferText').textContent=offer?(incoming?(g.players[d.a]?.name||'仲間')+' さんから対戦の誘い！':(g.players[d.b]?.name||'仲間')+' さんの返事を待っています')+' '+Math.max(0,Math.ceil((d.until-now)/1000))+'秒':'';
+ $('duelAccept').hidden=!incoming;$('duelDecline').hidden=!incoming;$('duelAccept').disabled=!!net.pending;$('duelDecline').disabled=!!net.pending;
+ $('duelPanel').hidden=!playing||!dueling;
+ if(dueling){
+  const key=d.id;const other=d.a===net.uid?d.b:d.a,done=!!d.answers?.[net.uid];
+  if(net.duelKey!==key){net.duelKey=key;clearInputs();closeShop();unlock();$('duelInput').value='';$('duelInput').focus()}
+  $('duelTitle').textContent='⚔ '+(g.players[other]?.name||'仲間')+' とタイピング対戦';
+  $('duelText').textContent=now<d.start?'Ready…':d.text;
+  $('duelTimer').textContent=now<d.start?'まもなく開始':Math.max(0,Math.ceil((d.deadline-now)/1000))+'秒';
+  const disabled=done||now<d.start||now>d.deadline||!!net.pending;
+  const wasDisabled=$('duelInput').disabled;$('duelInput').disabled=disabled;$('duelSubmit').disabled=disabled;if(wasDisabled&&!disabled)$('duelInput').focus();
+  $('duelFeedback').textContent=done?'入力完了！ 相手の結果を待っています':mine?.feedback?.includes('もう一度')?mine.feedback:'英文を正確に入力して送信';
+ }else net.duelKey='';
+ const result=playing?Object.values(e.duels||{}).find(v=>v.phase==='done'&&(v.a===net.uid||v.b===net.uid)&&v.until>now):null;
+ $('duelResult').hidden=!result||state.show;$('duelResult').textContent=result?(result.tie?'引き分け！':result.winner===net.uid?'🏆 勝利！':result.winner?'対戦終了':'時間切れ')+' +'+(result.rewards?.[net.uid]||0)+'コイン':'';
+}
+function endClass(){
+ if(state.finished)return;state.finished=true;state.show=false;closeShop();$('readyTest').hidden=true;document.body.classList.remove('test-ready');$('exploreMeter').hidden=true;$('quiz').hidden=true;$('start').hidden=true;unlock();$('final').textContent='正解 '+state.correct+'問・獲得 '+state.earned+'コイン・建築 '+state.built+'ブロック';$('end').hidden=false;$('resume').hidden=true;
+ if(fb&&r&&net.uid&&!net.demo)r.remove('positions/'+net.uid).catch(()=>{});
+}
+function onlineMap(t){map.clearRect(0,0,180,180);const l=worldLimits(net.game),unit=180/(l.max-l.min+1),xy=(x,z)=>[(x-l.min)*unit,(z-l.min)*unit];
+ if(!worldMapCanvas){worldMapCanvas=document.createElement('canvas');worldMapCanvas.width=worldMapCanvas.height=180;const m=worldMapCanvas.getContext('2d');m.fillStyle='#355e42';m.fillRect(0,0,180,180);
+ if(isNewWorld(net.game)){for(const a of landmarks(net.game)){let [x,z]=xy(a.xmin,a.zmin);m.fillStyle=a.color;m.fillRect(x,z,(a.xmax-a.xmin+1)*unit,(a.zmax-a.zmin+1)*unit)}m.fillStyle='#237fbc';for(let z=l.min;z<=l.max;z++){let start=null;for(let x=l.min;x<=l.max+1;x++){const river=x<=l.max&&riverCell(x,z,net.game);if(river&&start===null)start=x;if(!river&&start!==null){m.fillRect(...xy(start,z),(x-start)*unit+.25,unit+.25);start=null}}}m.fillStyle='#be8a4b';for(const b of landmarkBlocks(net.game))if(b.area==='bridge')m.fillRect(...xy(b.x,b.z),unit+.15,unit+.15);m.font='bold 8px sans-serif';m.textAlign='center';m.fillStyle='#fff';for(const a of landmarks(net.game))m.fillText(a.short,...xy((a.xmin+a.xmax)/2,(a.zmin+a.zmax)/2+.9))}
+ }map.drawImage(worldMapCanvas,0,0);
+ for(const [id,p] of Object.entries(net.world)){let o=plotOrigin(p.plot),[x,z]=xy(o.x,o.z);map.fillStyle=id===net.uid?'#86c365':'#d7bd75';map.fillRect(x,z,4*unit,4*unit)}
+ for(const b of Object.values(net.game?.holes||{})){if(b.y===-1){let [x,z]=xy(b.x,b.z);map.fillStyle='#25312b';map.fillRect(x,z,unit,unit)}}
+ for(const b of Object.values(net.game?.blocks||{})){let [x,z]=xy(b.x,b.z);map.fillStyle='#82603a';map.fillRect(x,z,unit,unit)}
+ for(const c of (explorationOver()?[]:Object.values(net.game?.coins||{}))){map.fillStyle=c.kind==='gold'?'#ffe04d':c.kind==='silver'?'#e5eaf5':'#ed935c';map.beginPath();map.arc(...xy(c.x,c.z),1.6,0,Math.PI*2);map.fill()}
+ if(net.game?.expansion&&!explorationOver()){for(const p of availablePads(net.game)){map.fillStyle=p.kind==='portal'?'#ca8cff':p.kind==='trampoline'?'#ffab32':'#21e7d9';map.fillRect(...xy(p.x,p.z),4,4)}if(active(net.world[net.uid],'radar',serverNow()))for(const c of Object.values(net.game.loot||{})){map.fillStyle='#ff8cff';map.beginPath();map.arc(...xy(c.x,c.z),4,0,Math.PI*2);map.fill()}}
+ if(!explorationOver()){const en=net.game?.encounter;for(const item of Object.values(en?.items||{})){map.fillStyle=item.kind==='freeze'?'#5bedff':'#fff';map.fillRect(...xy(item.x,item.z),3,3)}for(const m of activeMonsters(net.game)){if(m.hp<=0)continue;map.fillStyle=m.color==='red'?'#ff4e4e':'#247cff';map.beginPath();map.arc(...xy(monsterVisual.get(m.id)?.x??m.x,monsterVisual.get(m.id)?.z??m.z),4.5,0,Math.PI*2);map.fill()}}
+ for(const p of peers(t)){map.fillStyle='#fff';map.beginPath();map.arc(...xy(p.x,p.z),3,0,Math.PI*2);map.fill()}const [mx,mz]=xy(state.x,state.z),fx=Math.sin(state.yaw),fz=-Math.cos(state.yaw),rx=Math.cos(state.yaw),rz=Math.sin(state.yaw);map.fillStyle='#ffe063';map.strokeStyle='#132c29';map.lineWidth=1.5;map.beginPath();map.moveTo(mx+fx*9,mz+fz*9);map.lineTo(mx-fx*5+rx*4,mz-fz*5+rz*4);map.lineTo(mx-fx*2,mz-fz*2);map.lineTo(mx-fx*5-rx*4,mz-fz*5-rz*4);map.closePath();map.fill();map.stroke()
+}
+function onlineHud(t){
+ const g=net.game,mine=net.world[net.uid];let left=g?Math.max(0,Math.ceil((g.end-serverNow())/1000)):600; if(g?.status==='finished')left=0;
+ $('time').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');$('next').textContent=net.quiz?.phase==='ready'?'T':net.quiz?'Q':g?.exploreMs===0?'自由':mine?.nextAt?Math.max(0,Math.ceil((mine.nextAt-serverNow())/1000)):String((g?.exploreMs??EXPLORE_MS)/1000);$('coins').textContent=state.coins;$('correct').textContent=state.correct;$('built').textContent=state.built;$('leftCoins').textContent='Coins: '+(g?Object.keys(g.coins||{}).length:100)+' left';
+ const total=g?.exploreMs??EXPLORE_MS,remaining=mine?.nextAt?Math.max(0,Math.min(total,mine.nextAt-serverNow())):0,sec=Math.ceil(remaining/1000);
+ $('exploreMeter').hidden=!state.started||state.finished||!!(net.quiz&&net.quiz.phase!=='ready');
+ $('exploreSeconds').textContent=total===0?'自由探索 · Tでクイズ':sec+'秒 / '+(total/1000)+'秒';$('exploreFill').style.width=(total===0?100:remaining/total*100)+'%';$('exploreMeter').classList.toggle('low',total>0&&remaining<=5000);
+ $('exploreProgress').setAttribute('aria-valuemax',String(total/1000));$('exploreProgress').setAttribute('aria-valuenow',String(sec));document.documentElement.style.setProperty('--hud-bottom',Math.round($('hud').getBoundingClientRect().bottom)+'px');
+
+ const now=serverNow();renderEncounters(now);const worldVisible=state.started&&!state.finished&&!state.show&&!explorationOver();$('shopButton').hidden=!worldVisible||!g?.shopEnabled;$('freeQuiz').hidden=!worldVisible||g?.exploreMs!==0;$('freeQuiz').disabled=!!net.pending;$('smokeOverlay').hidden=!worldVisible||!active(mine,'smoke',now);$('eventHud').hidden=!worldVisible||!g?.expansion;let status=[];if(g?.event&&g.event.end>now)status.push(g.event.kind+' '+Math.ceil((g.event.end-now)/1000)+'s');if(mine)status.push('探索 '+(mine.fieldRound||0)+'/'+FIELD_CAP+' · 連続正解 '+(mine.streak||0));for(const [k,v] of Object.entries(mine?.effects||{}))if(v>now&&SHOP[k])status.push(SHOP[k].icon+' '+Math.ceil((v-now)/1000)+'s');if(mine?.voucher)status.push('無料券：'+SHOP[mine.voucher]?.name);$('eventHud').textContent=status.join(' ｜ ');if(!$('shopPanel').hidden)updateShop();
+ let r=$('ranks');const mode=g?.rankMode||'score';$('rankCaption').textContent=mode==='earned'?'獲得コイン':mode==='correct'?'正解数':'総合得点';const rankSig=JSON.stringify([mode,Object.entries(net.world).map(([uid,p])=>[uid,p.name,p.earned,p.correct,p.quizEarned,p.fieldEarned,p.buildValue])]);if(rankSig!==net.rankSig){net.rankSig=rankSig;r.replaceChildren();sortedPlayers(net.world,mode).forEach(([uid,p],i)=>{let e=document.createElement('p'),b=document.createElement('b');b.textContent=rankingValue(p,mode)+(mode==='correct'?'問':mode==='earned'?'🪙':'点');if(mode==='score')b.title=p.expanded?'クイズ '+(p.quizEarned||0)+' ＋ 探索40% ＋ 建築50%':'累計獲得 '+p.earned+' ＋ 建築 '+buildBonus(p);e.append(document.createTextNode((i+1)+'. '+p.name+(uid===net.uid?'（自分）':'')+'　'),b);r.append(e)})}
+ const aim=raycast([state.x,state.y+1.62,state.z],dir()),land=aim&&baseLandmark(g,aim.hit.x,aim.hit.y,aim.hit.z),area=isNewWorld(g)&&worldArea(Math.floor(state.x),Math.floor(state.z),g);$('target').textContent=state.flight?'トランポリン飛行中！ 視点操作で進行方向を変更':land?'共有建造物：右クリック / Q で撤去':aim&&terrainBounds(aim.hit.x,aim.hit.y,aim.hit.z,g)?'右クリック / Q：地面を掘る（'+(-aim.hit.y)+'層目）':state.y<-.1?'地下 · '+Math.abs(state.y).toFixed(1)+'m':own(Math.floor(state.x),Math.floor(state.z))?'自分の土地':area?area.label+' · 改築できます':state.z>=14&&state.z<18?'共有建築帯':'共有エリア';onlineMap(t/1000)
+}
+function closeShop(){$('shopPanel').hidden=true}
+function toggleShop(){if(!$('shopPanel').hidden){closeShop();return}if(!state.started||state.finished||state.show||encounterBlocked()||explorationOver()||!net.game?.shopEnabled)return;net.shopTarget=raycast([state.x,state.y+1.62,state.z],dir())?.place||null;clearInputs();unlock();$('shopPanel').hidden=false;updateShop()}
+const shopButtons={};for(const [key,item] of Object.entries(SHOP)){const b=document.createElement('button'),title=document.createElement('b'),price=document.createElement('small');title.textContent=item.icon+' '+item.name;price.textContent=item.cost+' coins';b.append(title,price);b.onclick=()=>{if(net.pending)return;let id='shop:'+key;if(key==='barrier'){const v=net.shopTarget;if(!v)return toast('設置場所に照準を合わせてください');id+=':'+v.x+':'+v.y+':'+v.z}closeShop();sendAction('pick',{id})};shopButtons[key]={b,price};$('shopItems').append(b)}
+function updateShop(){const p=net.world[net.uid];if(!p)return;$('shopInfo').textContent='所持 '+p.coins+' coins'+(p.voucher?' · 無料券：'+SHOP[p.voucher]?.name:'');for(const [key,{b,price}] of Object.entries(shopButtons)){const v=SHOP[key],free=p.voucher===key;b.hidden=v.attack&&!net.game.sabotage;b.disabled=!!net.pending||(!free&&p.coins<v.cost)||active(p,key,serverNow())||(key==='repair'&&!p.repairBlock);price.textContent=(free?'無料券':v.cost+' coins')+(v.ms?' · '+v.ms/1000+'秒':'')}}
+$('shopButton').onclick=toggleShop;$('shopClose').onclick=closeShop;document.addEventListener('keydown',e=>{if(e.code==='Escape')closeShop()});
+$('nick3d').addEventListener('input',e=>{e.target.value=cleanNickname(e.target.value)});$('room3d').addEventListener('input',e=>{e.target.value=cleanCode(e.target.value)});
+$('joinForm').onsubmit=joinClass;
+try{const query=new URLSearchParams(location.search);if(query.get('room'))$('room3d').value=cleanCode(query.get('room'))}catch{}
+try{if(gl){setupGL()}else if(fallback){$('brand').querySelector('small').textContent='ARENA 3.6 · SOFTWARE 3D'}else throw Error('Canvas描画を利用できません。');reset();requestAnimationFrame(loop)}catch(e){$('error').textContent=e.message;$('play').disabled=true}
+</script></body></html>
