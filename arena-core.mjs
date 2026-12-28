@@ -1,12 +1,12 @@
-import {encountersInitial,tickEncounters,encounterAction,duelActive,duelFor,RULES,shopGuardActive,clearShopGuard} from './arena-encounters.mjs?v=15';
-import {parseCSV,csvRows,grade,normalize,shuffle,escapeCSV} from './engine.mjs?v=15';
-import {SHOP,PADS,FIELD_CAP,active,distance,mineKind,expansionInitial,spawnLoot,tickExpansion,fieldAward,resetField,awardQuiz,lootPosition} from './arena-expansion.mjs?v=15';
-import {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell,trampolineLaunch} from './arena-world.mjs?v=15';
+import {encountersInitial,tickEncounters,encounterAction,duelActive,duelFor,RULES,shopGuardActive,clearShopGuard} from './arena-encounters.mjs?v=16';
+import {parseCSV,csvRows,grade,normalize,shuffle,escapeCSV} from './engine.mjs?v=16';
+import {SHOP,PADS,FIELD_CAP,active,distance,mineKind,expansionInitial,spawnLoot,tickExpansion,fieldAward,resetField,awardQuiz,lootPosition} from './arena-expansion.mjs?v=16';
+import {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell,trampolineLaunch} from './arena-world.mjs?v=16';
 export {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell};
 export const availablePads=g=>isNewWorld(g)?[...PADS,...trampolines(g)]:PADS;
 export {duelActive,duelFor};
 export {escapeCSV,shuffle,SHOP,PADS,FIELD_CAP,active,mineKind,lootPosition};
-export const COIN_VALUE={gold:10,silver:5,copper:1}, MATERIAL_COST={wood:1,stone:2,gem:3}, REMOVE_COST=20, MAX=40, EXPLORE_MS=60000, FEEDBACK_MS=4000, ATTACK_COOLDOWN_MS=8000, DEFENSE_COOLDOWN_MS=8000, BUILD_BONUS_CAP=30;
+export const COIN_VALUE={gold:10,silver:5,copper:1}, MATERIAL_COST={wood:1,stone:2,gem:3}, REMOVE_COST=20, MAX=40, EXPLORE_MS=60000, FEEDBACK_MS=650, WRONG_FEEDBACK_MS=1500, ATTACK_COOLDOWN_MS=8000, DEFENSE_COOLDOWN_MS=8000, BUILD_BONUS_CAP=30;
 export const GROUND_DEPTH=3, FALL_LIMIT=-4.2, MAX_EXCAVATED=1600;
 export const bounds=(x,y,z,g)=>{const l=worldLimits(g);return Number.isInteger(x)&&Number.isInteger(y)&&Number.isInteger(z)&&x>=l.min+1&&x<=l.max-1&&z>=l.min+1&&z<=l.max-1&&y>=0&&y<=l.maxY};
 export const blockKey=(x,y,z)=>x+'_'+y+'_'+z;
@@ -33,7 +33,7 @@ export function sortedPlayers(players,mode='score'){return Object.entries(player
 export const explorationMs=g=>g.exploreMs??EXPLORE_MS;
 export const freeExploration=g=>g?.exploreMs===0;
 export const nextExplorationAt=(g,now)=>freeExploration(g)?g.end+1:now+explorationMs(g);
-export const feedbackDelay=g=>g?.manualReturn?1250:FEEDBACK_MS;
+export const feedbackDelay=(g,ok)=>g?.manualReturn?1250:ok?FEEDBACK_MS:WRONG_FEEDBACK_MS;
 export function reward(start,deadline,answeredAt,type='choice'){if(type==='text')return 30;const duration=Math.max(1,deadline-start),remain=Math.max(0,Math.min(1,(deadline-answeredAt)/duration));return 30+Math.floor(5*remain)}
 // Parkour practice platforms: low, separate from all 40 plots. Each is one block high.
 export const platforms=[];for(let i=0;i<10;i++){const x=-21+(i%5)*10,z=i<5?-21:19;for(let dx=0;dx<2;dx++)for(let dz=0;dz<2;dz++)platforms.push({x:x+dx,y:0,z:z+dz})}
@@ -98,7 +98,7 @@ export function finishQuestion(game,uid,s,deck,at,answer,timeout=false){
  if(!timeout||game.expansion)p.attempts++;if(ok){p.correct++;p.coins+=value;p.earned+=value;p.quizEarned=(p.quizEarned||0)+value}
  if(game.expansion){p.reviewQueue=(p.reviewQueue||[]).filter(v=>v.index!==s.index);if(!ok)p.reviewQueue.push({index:s.index,due:(p.questionCount||0)+3});p.reviewQueue=p.reviewQueue.slice(-12)}
  const extra=awardQuiz(p,game,s,ok,value,at);
- return {...s,phase:'feedback',ok,reward:value+extra.bonus+extra.reviewBonus,...extra,answer:timeout?'':String(answer),correctAnswer:q.type==='choice'?q.answer:q.accepted.join(' / '),correctText:q.type==='choice'?q.options[Number(q.answer)-1]:q.accepted.join(' / '),timedOut:timeout,advanceAt:at+feedbackDelay(game)}
+ return {...s,phase:'feedback',ok,reward:value+extra.bonus+extra.reviewBonus,...extra,answer:timeout?'':String(answer),correctAnswer:q.type==='choice'?q.answer:q.accepted.join(' / '),correctText:q.type==='choice'?q.options[Number(q.answer)-1]:q.accepted.join(' / '),timedOut:timeout,advanceAt:at+feedbackDelay(game,ok)}
 }
 export function stepClock(game,sessions,deck,now,positions={}){
  if(game.status!=='playing')return false;
@@ -132,7 +132,7 @@ export function applyAction(game,sessions,deck,uid,req,pos,now,random=Math.rando
   if(!s||s.phase!=='question'||s.id!==req.id||typeof req.answer!=='string'||!req.answer.trim())return fail('この問題は終了しています');
   const received=req.at;if(received<s.start||received>s.deadline)return fail('制限時間を過ぎました');
   sessions[uid]=finishQuestion(game,uid,s,deck,received,req.answer); // feedback begins at actual receive time, capped by host update
-  sessions[uid].advanceAt=Math.max(now,received)+feedbackDelay(game);
+  sessions[uid].advanceAt=Math.max(now,received)+feedbackDelay(game,sessions[uid].ok);
   return true
  }
  if(req.op==='next'){
