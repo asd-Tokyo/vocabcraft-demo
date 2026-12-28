@@ -1,7 +1,7 @@
-import {encountersInitial,tickEncounters,encounterAction,duelActive,duelFor,RULES,shopGuardActive,clearShopGuard} from './arena-encounters.mjs?v=19';
-import {parseCSV,csvRows,grade,normalize,shuffle,escapeCSV} from './engine.mjs?v=19';
-import {SHOP,PADS,FIELD_CAP,active,distance,mineKind,expansionInitial,spawnLoot,tickExpansion,fieldAward,resetField,awardQuiz,lootPosition} from './arena-expansion.mjs?v=19';
-import {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell,trampolineLaunch} from './arena-world.mjs?v=19';
+import {encountersInitial,tickEncounters,encounterAction,duelActive,duelFor,RULES,shopGuardActive,clearShopGuard} from './arena-encounters.mjs?v=20';
+import {parseCSV,csvRows,grade,normalize,shuffle,escapeCSV} from './engine.mjs?v=20';
+import {SHOP,PADS,FIELD_CAP,active,distance,mineKind,expansionInitial,spawnLoot,tickExpansion,fieldAward,resetField,awardQuiz,lootPosition} from './arena-expansion.mjs?v=20';
+import {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell,trampolineLaunch} from './arena-world.mjs?v=20';
 export {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell};
 export const availablePads=g=>isNewWorld(g)?[...PADS,...trampolines(g)]:PADS;
 export {duelActive,duelFor};
@@ -14,9 +14,9 @@ export const plotOrigin=p=>({x:-24+(p%8)*6,z:-14+Math.floor(p/8)*6});
 export const own=(p,x,z)=>{const o=plotOrigin(p);return x>=o.x&&x<o.x+4&&z>=o.z&&z<o.z+4};
 export const positionOk=(p,g)=>{const l=worldLimits(g);return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.z)&&p.x>=l.min+.2&&p.x<=l.max+.8&&p.z>=l.min+.2&&p.z<=l.max+.8&&p.y>=-5&&p.y<=l.maxPosY};
 export function parseArenaCSV(s){
- const rows=csvRows(s),h=rows[0].map(normalize),c=h.indexOf('time_seconds');if(c<0)throw Error('time_seconds 列が必要です（10 / 20 / 30）');
+ const rows=csvRows(s);if(!rows.length)throw Error('CSVが空です。見出しと問題を入力してください。');const h=rows[0].map(normalize),c=h.indexOf('time_seconds');if(c<0)throw Error('time_seconds 列が必要です（10 / 20 / 30）');
  const original=parseCSV(s);if(original.length!==rows.length-1)throw Error('問題行を確認してください');
- return original.map((q,i)=>{const sec=Number(rows[i+1][c]);if(![10,20,30].includes(sec))throw Error((i+2)+'行目：time_seconds は10・20・30のいずれかです。');return {...q,seconds:sec}})
+ return original.map((q,i)=>{const sec=Number(rows[i+1][c]);if(![10,20,30].includes(sec))throw Error(rows[i+1].line+'行目：time_seconds は10・20・30のいずれかです。');return {...q,seconds:sec}})
 }
 export const buildBonus=p=>p?.expanded?Math.min(20,Math.floor(Math.max(0,p.buildValue||0)*.5)):Math.min(BUILD_BONUS_CAP,Math.max(0,p?.buildValue||0));
 export const totalScore=p=>p?.expanded?((p.quizEarned||0)+Math.floor((p.fieldEarned||0)*.4)+buildBonus(p)):((p?.earned||0)+buildBonus(p));
@@ -171,6 +171,7 @@ export function applyAction(game,sessions,deck,uid,req,pos,now,random=Math.rando
  if(req.op==='place'){
   const b={x:req.x,y:req.y,z:req.z,owner:uid,type:req.type},k=blockKey(b.x,b.y,b.z);
   if(!bounds(b.x,b.y,b.z,game)||!canBuild(game,p,b.x,b.y,b.z)||!MATERIAL_COST[b.type]||worldSolid(game,b.x,b.y,b.z)||!nearBlock(rp,b)||overlap(rp,b))return fail('設置できない位置です');
+  if(Object.entries(positions).some(([other,v])=>other!==uid&&game.players[other]&&positionOk(v,game)&&Number.isFinite(v.at)&&Math.abs(now-v.at)<=5000&&overlap(v,b)))return fail('仲間がいる場所には置けません');
   if(![[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0]].some(([dx,dy,dz])=>worldSolid(game,b.x+dx,b.y+dy,b.z+dz)))return fail('隣接ブロックが必要です');
   // Prevent sealing an uncollected floating coin inside a block.
   if(Object.values(game.coins||{}).some(c=>Math.floor(c.x)===b.x&&Math.floor(c.y)===b.y&&Math.floor(c.z)===b.z))return fail('コインのある場所には置けません');
