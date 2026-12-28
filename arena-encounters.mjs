@@ -74,7 +74,7 @@ export function tickEncounters(g,s,now,positions={},ctx={}){
  for(const [id,until] of Object.entries(e.pairCooldown))if(until<=now){delete e.pairCooldown[id];dirty=true}
  if(now>=e.nextItemAt){spawnItems(g,e,now,walkable);dirty=true}
  for(const [id,d] of Object.entries(e.duels)){
-  if(d.phase==='offer'&&(now>=d.until||!canExplore(g,s,d.a,now)||!canExplore(g,s,d.b,now))){delete e.duels[id];dirty=true}
+  if(d.phase==='offer'&&(now>=d.until||!canExplore(g,s,d.a,now)||!canExplore(g,s,d.b,now))){delete e.duels[id];e.pairCooldown[pair(d.a,d.b)]=now+5000;dirty=true}
   else if(d.phase==='active'&&now>=d.deadline){endDuel(g,e,d,now);dirty=true}
   else if(d.phase==='done'&&now>=d.until){delete e.duels[id];dirty=true}
  }
@@ -167,9 +167,10 @@ export function encounterAction(g,s,uid,req,rp,now,positions={},fail){
   if(duelFor(g,uid)||duelFor(g,target)||(p.duelReadyAt||0)>now||(other.duelReadyAt||0)>now||(e.pairCooldown[pair(uid,target)]||0)>now)return fail('相手が対戦中、または再戦待ちです');
   const id='d'+(++e.duelSerial);e.duels[id]={id,a:uid,b:target,phase:'offer',until:now+RULES.offerMs};p.feedback='対戦を申し込みました';return true
  }
+ if(kind==='duel'&&cmd==='cancel'){const d=e.duels[target];if(!d||d.phase!=='offer'||d.a!==uid)return fail('対戦の誘いは終了しました');delete e.duels[target];e.pairCooldown[pair(d.a,d.b)]=now+5000;p.feedback='対戦申込を取り消しました';return true}
  if(kind==='duel'&&(cmd==='accept'||cmd==='decline')){
   const d=e.duels[target];if(!e.duelEnabled||!d||d.phase!=='offer'||d.b!==uid||now>=d.until)return fail('対戦の誘いは終了しました');
-  if(cmd==='decline'){delete e.duels[target];g.players[d.a].duelReadyAt=now+5000;return true}
+  if(cmd==='decline'){delete e.duels[target];g.players[d.a].duelReadyAt=now+5000;e.pairCooldown[pair(d.a,d.b)]=now+5000;return true}
   const pos=positions[d.a];if(!canExplore(g,s,d.a,now,18000)||!canExplore(g,s,uid,now,18000)||frozen(g.players[d.a],now)||!recent(pos,now)||dist(rp,pos)>4||Math.abs(rp.y-pos.y)>2){delete e.duels[target];return fail('対戦相手が離れたか、クイズが近づきました')}
   d.phase='active';d.start=now+1200;d.deadline=Math.min(d.start+RULES.duelMs,g.end);d.text=WORDS[(e.duelSerial+Math.floor(now/1000))%WORDS.length];d.answers={};delete d.until;return true
  }

@@ -1,12 +1,12 @@
-import {encountersInitial,tickEncounters,encounterAction,duelActive,duelFor,RULES,shopGuardActive,clearShopGuard} from './arena-encounters.mjs?v=18';
-import {parseCSV,csvRows,grade,normalize,shuffle,escapeCSV} from './engine.mjs?v=18';
-import {SHOP,PADS,FIELD_CAP,active,distance,mineKind,expansionInitial,spawnLoot,tickExpansion,fieldAward,resetField,awardQuiz,lootPosition} from './arena-expansion.mjs?v=18';
-import {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell,trampolineLaunch} from './arena-world.mjs?v=18';
+import {encountersInitial,tickEncounters,encounterAction,duelActive,duelFor,RULES,shopGuardActive,clearShopGuard} from './arena-encounters.mjs?v=19';
+import {parseCSV,csvRows,grade,normalize,shuffle,escapeCSV} from './engine.mjs?v=19';
+import {SHOP,PADS,FIELD_CAP,active,distance,mineKind,expansionInitial,spawnLoot,tickExpansion,fieldAward,resetField,awardQuiz,lootPosition} from './arena-expansion.mjs?v=19';
+import {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell,trampolineLaunch} from './arena-world.mjs?v=19';
 export {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell};
 export const availablePads=g=>isNewWorld(g)?[...PADS,...trampolines(g)]:PADS;
 export {duelActive,duelFor};
 export {escapeCSV,shuffle,SHOP,PADS,FIELD_CAP,active,mineKind,lootPosition};
-export const COIN_VALUE={gold:10,silver:5,copper:1}, MATERIAL_COST={wood:1,stone:2,gem:3}, REMOVE_COST=20, MAX=40, EXPLORE_MS=60000, FEEDBACK_MS=650, WRONG_FEEDBACK_MS=1500, ATTACK_COOLDOWN_MS=8000, DEFENSE_COOLDOWN_MS=8000, BUILD_BONUS_CAP=30;
+export const COIN_VALUE={gold:10,silver:5,copper:1}, MATERIAL_COST={wood:1,stone:2,gem:3}, REMOVE_COST=20, MAX=40, EXPLORE_MS=60000, FEEDBACK_MS=650, WRONG_FEEDBACK_MS=1500, WORLD_RETURN_GRACE_MS=5000, ATTACK_COOLDOWN_MS=8000, DEFENSE_COOLDOWN_MS=8000, BUILD_BONUS_CAP=30;
 export const GROUND_DEPTH=3, FALL_LIMIT=-4.2, MAX_EXCAVATED=1600;
 export const bounds=(x,y,z,g)=>{const l=worldLimits(g);return Number.isInteger(x)&&Number.isInteger(y)&&Number.isInteger(z)&&x>=l.min+1&&x<=l.max-1&&z>=l.min+1&&z<=l.max-1&&y>=0&&y<=l.maxY};
 export const blockKey=(x,y,z)=>x+'_'+y+'_'+z;
@@ -33,6 +33,8 @@ export function sortedPlayers(players,mode='score'){return Object.entries(player
 export const explorationMs=g=>g.exploreMs??EXPLORE_MS;
 export const freeExploration=g=>g?.exploreMs===0;
 export const nextExplorationAt=(g,now)=>freeExploration(g)?g.end+1:now+explorationMs(g);
+export function returnToExploration(g,sessions,uid,at){const p=g.players[uid];sessions[uid]=null;p.exploreStartedAt=at;p.nextAt=nextExplorationAt(g,at);if(g.expansion)resetField(p)}
+export function explorationRemaining(g,uid,now){const p=g?.players?.[uid],total=explorationMs(g||{});return total===0?null:!p||!Number.isFinite(p.nextAt)||p.nextAt<=0?null:Math.max(0,Math.min(total,p.nextAt-now))}
 export const feedbackDelay=(g,ok)=>g?.manualReturn?1250:ok?FEEDBACK_MS:WRONG_FEEDBACK_MS;
 export function reward(start,deadline,answeredAt,type='choice'){if(type==='text')return 30;const duration=Math.max(1,deadline-start),remain=Math.max(0,Math.min(1,(deadline-answeredAt)/duration));return 30+Math.floor(5*remain)}
 // Parkour practice platforms: low, separate from all 40 plots. Each is one block high.
@@ -80,21 +82,22 @@ export function initialGame(members,now,settings){
  const batchSize=Number.isInteger(settings.batchSize)&&settings.batchSize>=3&&settings.batchSize<=7?settings.batchSize:5;
  const configured=Number.isInteger(settings.exploreMs)&&settings.exploreMs>=0&&settings.exploreMs<=300000&&(settings.exploreMs===0||settings.exploreMs>=10000)?settings.exploreMs:EXPLORE_MS;
  const exploreMs=configured===0?0:Math.min(configured,minutes===1?25000:minutes*60000-25000),manualReturn=!!settings.manualReturn,quizStartMode=settings.quizStartMode==='key'?'key':'auto',rankMode=['score','earned','correct'].includes(settings.rankMode)?settings.rankMode:'score';
- let players={};Object.entries(members).sort((a,b)=>a[1].joined-b[1].joined||a[0].localeCompare(b[0])).forEach(([id,m],i)=>players[id]={name:m.name,plot:i,coins:0,earned:0,correct:0,attempts:0,built:0,buildValue:0,picked:0,removed:0,quizEarned:0,fieldEarned:0,ack:0,feedback:'',batch:0,cursor:0,nextAt:exploreMs===0?now+minutes*60000+1:now+exploreMs});
+ let players={};Object.entries(members).sort((a,b)=>a[1].joined-b[1].joined||a[0].localeCompare(b[0])).forEach(([id,m],i)=>players[id]={name:m.name,plot:i,coins:0,earned:0,correct:0,attempts:0,built:0,buildValue:0,picked:0,removed:0,quizEarned:0,fieldEarned:0,ack:0,feedback:'',batch:0,cursor:0,exploreStartedAt:now,nextAt:exploreMs===0?now+minutes*60000+1:now+exploreMs});
  if(settings.expansion)for(const [uid,p] of Object.entries(players))Object.assign(p,{uid,expanded:true,fieldRound:0,streak:0,batchCorrect:0,questionCount:0,reviewQueue:[],effects:{}});
  const game={...(settings.expansion?expansionInitial(now,settings):{}),...([1,WORLD_VERSION].includes(settings.worldVersion)?{worldVersion:settings.worldVersion}:{}),status:'playing',start:now,end:now+minutes*60000,batchSize,exploreMs,manualReturn,quizStartMode,rankMode,players,coins:{},generation:0,blocks:{},holes:{}};game.coins=spawnCoins(0,game.blocks,Math.random,game.holes,game);const encounter=encountersInitial(now,settings);if(encounter)game.encounter=encounter;return game
 }
 const validId=s=>typeof s==='string'&&s.length>0&&s.length<=50;
 export function beginQuestion(game,uid,deck,at,step=1,previous=null){
  const p=game.players[uid],batch=previous?.batch??(p.batch+1);let index=Number.isInteger(p.cursor)?p.cursor%deck.length:((batch-1)*game.batchSize+step-1)%deck.length,review=false;
- if(game.expansion){if(step===1)p.batchCorrect=0;p.questionCount=(p.questionCount||0)+1;const queue=p.reviewQueue||[];let k=queue.findIndex(v=>v.due<=p.questionCount&&v.index!==p.lastQuestion);if(k>=0){index=queue[k].index;queue.splice(k,1);review=true}p.reviewQueue=queue;p.lastQuestion=index}
- if(!review)p.cursor=(index+1)%deck.length;const q=deck[index];
+ if(p.resumeQuestion){({index,review}=p.resumeQuestion);delete p.resumeQuestion;if(game.expansion&&step===1)p.batchCorrect=0}
+ else{if(game.expansion){if(step===1)p.batchCorrect=0;p.questionCount=(p.questionCount||0)+1;const queue=p.reviewQueue||[];let k=queue.findIndex(v=>v.due<=p.questionCount&&v.index!==p.lastQuestion);if(k>=0){index=queue[k].index;queue.splice(k,1);review=true}p.reviewQueue=queue;p.lastQuestion=index}if(!review)p.cursor=(index+1)%deck.length}
+ const q=deck[index];
  const start=at,deadline=Math.min(game.end,at+q.seconds*1000);
- clearShopGuard(p);p.batch=batch;p.nextAt=0;
- return {phase:'question',id:'b'+batch+'q'+step,batch,step,total:game.batchSize,index,review,start,deadline,seconds:q.seconds,type:q.type,question:q.question,...(q.type==='choice'?{options:q.options}:{})}
+ clearShopGuard(p);p.batch=batch;p.nextAt=0;p.exploreStartedAt=0;
+ return {phase:'question',id:'b'+batch+'q'+step,batch,step,total:game.batchSize,index,review,start,deadline,seconds:q.seconds,type:q.type,question:q.question,...(previous?.phase==='feedback'?{previousFeedbackId:previous.id,previousFeedbackUntil:at+WORLD_RETURN_GRACE_MS}:{}),...(q.type==='choice'?{options:q.options}:{})}
 }
 export function finishQuestion(game,uid,s,deck,at,answer,timeout=false){
- const p=game.players[uid],q=deck[s.index],ok=!timeout&&at>=s.start&&at<=s.deadline&&grade(q,answer),value=ok?reward(s.start,game.expansion?s.start+s.seconds*1000:s.deadline,at,q.type):0;
+ const p=game.players[uid],q=deck[s.index];p.lastCompletedQuiz=s.id;const ok=!timeout&&at>=s.start&&at<=s.deadline&&grade(q,answer),value=ok?reward(s.start,game.expansion?s.start+s.seconds*1000:s.deadline,at,q.type):0;
  if(!timeout||game.expansion)p.attempts++;if(ok){p.correct++;p.coins+=value;p.earned+=value;p.quizEarned=(p.quizEarned||0)+value}
  if(game.expansion){p.reviewQueue=(p.reviewQueue||[]).filter(v=>v.index!==s.index);if(!ok)p.reviewQueue.push({index:s.index,due:(p.questionCount||0)+3});p.reviewQueue=p.reviewQueue.slice(-12)}
  const extra=awardQuiz(p,game,s,ok,value,at);
@@ -106,9 +109,9 @@ export function stepClock(game,sessions,deck,now,positions={}){
  let changed=tickExpansion(game,now);if(game.encounter)changed=tickEncounters(game,sessions,now,positions,{walkable:(g,x,z)=>terrainBounds(x,-1,z,g)&&worldTerrainSolid(g,x,-1,z)&&!worldSolid(g,x,0,z)&&!worldSolid(g,x,1,z),monsterWalkable:(g,x,z)=>{for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){const a=x+dx,b=z+dz;if(!terrainBounds(a,-1,b,g)||!worldTerrainSolid(g,a,-1,b)||[0,1,2,3].some(y=>worldSolid(g,a,y,b)))return false}return true},safe:(x,z)=>safeRespawn(game.holes,game.blocks,x,z,game)})||changed;
  for(const [uid,p] of Object.entries(game.players)){let s=sessions[uid];if(duelActive(game,uid))continue;
   if(s?.phase==='question'&&now>s.deadline+300){sessions[uid]=finishQuestion(game,uid,s,deck,now,'',true);changed=true;continue}
-  if(s?.phase==='feedback'&&now>=s.advanceAt){if(game.manualReturn)continue;if(s.step<s.total){sessions[uid]=beginQuestion(game,uid,deck,now,s.step+1,s)}else{sessions[uid]=null;p.nextAt=nextExplorationAt(game,now);if(game.expansion)resetField(p)}changed=true;continue}
+  if(s?.phase==='feedback'&&now>=s.advanceAt){if(game.manualReturn)continue;if(s.step<s.total){sessions[uid]=beginQuestion(game,uid,deck,now,s.step+1,s)}else{returnToExploration(game,sessions,uid,Math.min(now,s.advanceAt))}changed=true;continue}
   if(!s&&!freeExploration(game)&&p.nextAt>0&&now>=p.nextAt){
-   if(game.quizStartMode==='key'){sessions[uid]={phase:'ready',id:'ready'+(p.batch+1),readyAt:p.nextAt};clearShopGuard(p);p.nextAt=0}
+   if(game.quizStartMode==='key'){sessions[uid]={phase:'ready',id:'ready'+(p.batch+1),readyAt:p.nextAt};clearShopGuard(p);p.nextAt=0;p.exploreStartedAt=0}
    else sessions[uid]=beginQuestion(game,uid,deck,now);
    changed=true
   }
@@ -132,13 +135,18 @@ export function applyAction(game,sessions,deck,uid,req,pos,now,random=Math.rando
   if(!s||s.phase!=='question'||s.id!==req.id||typeof req.answer!=='string'||!req.answer.trim())return fail('この問題は終了しています');
   const received=req.at;if(received<s.start||received>s.deadline)return fail('制限時間を過ぎました');
   sessions[uid]=finishQuestion(game,uid,s,deck,received,req.answer); // feedback begins at actual receive time, capped by host update
-  sessions[uid].advanceAt=Math.max(now,received)+feedbackDelay(game,sessions[uid].ok);
+  // Preserve the individual answer time, while retaining readable feedback if delivery was delayed.
+  sessions[uid].advanceAt=Math.max(received+feedbackDelay(game,sessions[uid].ok),now+(sessions[uid].ok?300:1000));
   return true
  }
  if(req.op==='next'){
   if(!s&&freeExploration(game)&&req.id==='free'&&now<game.end){sessions[uid]=beginQuestion(game,uid,deck,now);return true}
   if(s?.phase==='ready'&&s.id===req.id&&game.quizStartMode==='key'&&req.at>=s.readyAt&&now<game.end){sessions[uid]=beginQuestion(game,uid,deck,now);return true}
-  if(s?.phase==='feedback'&&s.id===req.id){if(req.answer==='world'||s.step>=s.total){sessions[uid]=null;p.nextAt=nextExplorationAt(game,now);if(game.expansion)resetField(p)}else sessions[uid]=beginQuestion(game,uid,deck,now,s.step+1,s);return true}
+  if(s?.phase==='feedback'&&s.id===req.id){if(req.answer==='world'||s.step>=s.total){returnToExploration(game,sessions,uid,Math.max(s.start,Math.min(now,req.at)))}else sessions[uid]=beginQuestion(game,uid,deck,now,s.step+1,s);return true}
+  // The browser can click feedback just as the host auto-advances. Only the immediately
+  // preceding graded question is eligible; the unseen question is resumed next time.
+  if(req.answer==='world'&&s?.phase==='question'&&s.previousFeedbackId===req.id&&now<=s.previousFeedbackUntil+1000&&req.at<=s.previousFeedbackUntil){p.resumeQuestion={index:s.index,review:!!s.review};returnToExploration(game,sessions,uid,Math.max(s.start,Math.min(now,req.at)));return true}
+  if(req.answer==='world'&&!s&&p.lastCompletedQuiz===req.id&&now<(p.exploreStartedAt||0)+WORLD_RETURN_GRACE_MS)return true;
   return fail('次の問題に進めません')
  }
  if(active(p,'freeze',now))return fail('凍結中です');
