@@ -1,7 +1,7 @@
-import {flightActive,KNOCKBACK_MS} from './arena-motion.mjs?v=22';
+import {flightActive,KNOCKBACK_MS} from './arena-motion.mjs?v=23';
 // Arena 3.7 — host-authoritative encounter events. No additional Firebase paths
 // or client-writable game state. Existing pick/answer request channels are reused.
-export const RULES=Object.freeze({freezeMs:5000,freezeCooldown:30000,shopGuardMs:8000,shopGuardCooldown:30000,monsterInterval:60000,monsterMs:15000,monsterHP:3,monsterReward:15,monsterPenalty:5,monsterSpeed:3.4,redSpeed:4.1,monsterMax:4,monsterTick:250,monsterScale:2,chaseMs:3000,approachMs:5000,nearRange:5.5,restMs:1200,lastTargetMs:4000,escapeRange:23,catchRange:1.55,turnRate:1.9,ballRange:12,ballMax:3,duelMs:15000,offerMs:8000,duelWin:15,duelOther:3,duelCooldown:30000,pairCooldown:60000,resultMs:4000,encounterCap:30});
+export const RULES=Object.freeze({freezeMs:5000,freezeCooldown:30000,shopGuardMs:8000,shopGuardCooldown:30000,monsterInterval:90000,monsterMs:15000,monsterHP:3,monsterReward:15,monsterPenalty:5,monsterSpeed:3.4,redSpeed:4.1,monsterMax:4,monsterTick:250,monsterScale:2,chaseMs:3000,approachMs:5000,nearRange:5.5,restMs:1200,lastTargetMs:4000,escapeRange:23,catchRange:1.55,turnRate:1.9,ballRange:12,ballMax:3,duelMs:15000,offerMs:8000,duelWin:15,duelOther:3,duelCooldown:30000,pairCooldown:60000,resultMs:4000,encounterCap:30});
 const WORDS=['a glass of water','I like English','take a picture','go to school','read a book','play the piano','a beautiful day','see you tomorrow','my favorite food','a new idea','open the window','in the morning','have a good time','a walk in the park','listen to music','learn a new word'];
 const SPOTS=[[-23,0],[-16,-17],[-9,4],[-3,-12],[4,7],[12,-17],[21,-2],[24,15],[-23,20],[-8,17],[6,20],[18,17],[-16,-23],[0,-23],[17,-23],[25,-25],[-24,-6],[24,4]];
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -38,21 +38,48 @@ function spawnItems(g,e,now,walkable){
  for(const kind of types){for(let i=0;i<SPOTS.length;i++){const [x,z]=SPOTS[(start+i)%SPOTS.length],k=x+','+z;if(used.has(k)||!walkable(g,x,z))continue;used.add(k);e.serial++;items['i'+e.serial]={x:x+.5,y:.82,z:z+.5,kind,until:now+45000};break}}
  e.nextItemAt=now+12000;
 }
-function spawnMonster(g,s,e,now,positions,walkable){
+function spawnMonster(g,s,e,now,positions,walkable,random=Math.random){
  e.nextMonsterAt=now+monsterInterval(e);if(!e.monsterEnabled)return;
  const candidates=Object.entries(positions).filter(([uid,p])=>recent(p,now)&&canExplore(g,s,uid,now)&&!frozen(g.players[uid],now)&&!shopGuardActive(g.players[uid],now,p));
  if(!candidates.length){e.nextMonsterAt=now+2000;return;}
  e.wave=(e.wave||0)+1;e.monsters={};e.caught={};
  const colors=[...Array(e.blueCount||0).fill('blue'),...Array(e.redCount||0).fill('red')];
+ // Randomize the anchor order in every wave. Prefer participants not already
+ // assigned a ghost, then select a different sector around that participant.
+ const order=candidates.slice();for(let j=order.length-1;j>0;j--){const k=Math.floor(random()*(j+1));[order[j],order[k]]=[order[k],order[j]]}
+ const usedAnchors=new Set(),placed=[],previous=new Set(e.lastSpawnCells||[]);
+ const spacing=(x,z)=>placed.length?Math.min(...placed.map(v=>Math.hypot(x-v.x,z-v.z))):Infinity;
+ const nearest=(x,z)=>Math.min(...candidates.map(([,p])=>Math.hypot(x-p.x,z-p.z)));
  for(let i=0;i<colors.length;i++){
-  const [anchorId,anchor]=candidates[(e.wave+i)%candidates.length],h=headingOf(g,anchorId,anchor),front=Math.atan2(h.z,h.x);let loc=null;
-  const open=(x,z)=>walkable(g,x,z)&&Object.values(e.monsters).every(m=>Math.hypot(x+.5-m.x,z+.5-m.z)>=6);
-  for(let r=11;r<=18&&!loc;r++)for(const off of [0,.38,-.38,.8,-.8,1.5,-1.5,Math.PI]){const a=front+off+(i%2?.36:-.12),x=Math.floor(anchor.x+Math.cos(a)*r),z=Math.floor(anchor.z+Math.sin(a)*r);if(open(x,z)){loc={x:x+.5,z:z+.5};break}}
-  if(!loc){const p=SPOTS.find(([x,z])=>open(x,z));if(p)loc={x:p[0]+.5,z:p[1]+.5}}
+  const anchors=order.slice().sort((a,b)=>Number(usedAnchors.has(a[0]))-Number(usedAnchors.has(b[0])));
+  let loc=null,best=null;
+  // For each anchor, sample a randomized annulus (12–19 blocks). A minimum
+  // 25-block separation is preferred; choose the widest safe alternate when
+  // dense buildings or the map boundary make that distance impossible.
+  for(const [anchorId,anchor] of anchors){
+   const phase=random()*Math.PI*2;
+   for(let n=0;n<36;n++){
+    const a=phase+n*Math.PI*2/12,r=n<12?17+random()*3:n<24?14+random()*3:11+random()*3;
+    const x=Math.floor(anchor.x+Math.cos(a)*r)+.5,z=Math.floor(anchor.z+Math.sin(a)*r)+.5;
+    const sep=spacing(x,z),d=nearest(x,z);
+    if(previous.has(x+','+z)||sep<8||d<8||d>RULES.escapeRange||!walkable(g,Math.floor(x),Math.floor(z)))continue;
+    const v={x,z,anchor,anchorId,sep};
+    if(sep>=25){loc=v;break}
+    if(!best||sep>best.sep)best=v;
+   }
+   if(loc)break;
+  }
+  // In a dense area a valid fallback must still be near a participant,
+  // on solid terrain, and separated from every previously placed ghost.
+  if(!loc)loc=best;
   if(!loc)continue;
-  const id='m'+e.wave+'_'+i,color=colors[i];e.monsters[id]={...loc,y:0,id,color,start:now,until:Math.min(now+RULES.monsterMs,g.end),lastTick:now,hp:RULES.monsterHP,heading:Math.atan2(anchor.z-loc.z,anchor.x-loc.x),target:"",targetUntil:0,nearSince:0,restUntil:0,roamHeading:front+Math.PI,roamUntil:now+1000,phase:i+e.wave*1.618};
+  const {x,z,anchor,anchorId}=loc;usedAnchors.add(anchorId);placed.push({x,z});
+  const front=headingOf(g,anchorId,anchor),heading=Math.atan2(anchor.z-z,anchor.x-x);
+  const id='m'+e.wave+'_'+i,color=colors[i];e.monsters[id]={x,z,y:0,id,color,start:now,until:Math.min(now+RULES.monsterMs,g.end),lastTick:now,hp:RULES.monsterHP,heading,target:"",targetUntil:0,nearSince:0,restUntil:0,roamHeading:Math.atan2(front.z,front.x)+Math.PI,roamUntil:now+1000,phase:i+e.wave*1.618};
  }
  const ms=Object.values(e.monsters),blue=ms.filter(m=>m.color==='blue').length,red=ms.length-blue;
+ if(!ms.length){e.nextMonsterAt=now+2000;return}
+ e.lastSpawnCells=placed.map(v=>v.x+','+v.z);
  if(ms.length)say(e,now,'鬼が出現！ 青鬼 '+blue+'体・赤鬼 '+red+'体！ 逃げるか、ボールで撃退！');
 }
 function award(p,n){const v=Math.max(0,Math.min(n,RULES.encounterCap-(p.encounterRound||0)));p.encounterRound=(p.encounterRound||0)+v;p.coins+=v;p.earned+=v;p.fieldEarned=(p.fieldEarned||0)+v;return v}
@@ -81,7 +108,7 @@ export function tickEncounters(g,s,now,positions={},ctx={}){
   else if(d.phase==='done'&&now>=d.until){delete e.duels[id];dirty=true}
  }
  if(e.notice&&now>=e.notice.until){delete e.notice;dirty=true}
- if(now>=e.nextMonsterAt){spawnMonster(g,s,e,now,positions,monsterWalkable);dirty=true}
+ if(now>=e.nextMonsterAt){spawnMonster(g,s,e,now,positions,monsterWalkable,ctx.random);dirty=true}
  const claimed=new Set();e.monsters??={};e.caught??={};
  for(const [mid,m] of Object.entries(e.monsters)){
   if(now>=m.until){delete e.monsters[mid];dirty=true;continue}
