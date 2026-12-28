@@ -1,9 +1,9 @@
-import {parseArenaCSV,initialGame,stepClock,applyAction,sortedPlayers,totalScore,buildBonus,escapeCSV,shuffle,MAX} from './arena-core.mjs?v=17';
-import {validNickname} from './arena-expansion.mjs?v=17';
-import {firebase,access,roomCode,grantTeacher,revokeTeacher} from './arena-network.mjs?v=17';
+import {parseArenaCSV,initialGame,stepClock,applyAction,sortedPlayers,totalScore,buildBonus,escapeCSV,shuffle,MAX} from './arena-core.mjs?v=18';
+import {validNickname} from './arena-expansion.mjs?v=18';
+import {firebase,access,roomCode,grantTeacher,revokeTeacher} from './arena-network.mjs?v=18';
 const $=id=>document.getElementById(id),say=s=>$('msg').textContent=s;
 let f,r,code='',members={},positions={},requests={},game=null,sessions={},deck=[],source=[],subs=[],timer=null,busy=false,stopRequested=false,ticking=false,unlocked=false,resultSaved=false,deckError='',importTouched=false,defaultSource=[],membersLoaded=false;
-const ready=fetch('arena-sample.csv?v=17').then(r=>{if(!r.ok)throw Error('サンプルCSVを取得できません');return r.text()}).then(s=>{defaultSource=parseArenaCSV(s);if(!importTouched){source=defaultSource;showDeck('標準問題')}}).catch(e=>{if(!importTouched){deckError=e.message;$('deckInfo').textContent='標準問題の読込失敗：'+deckError;say(deckError)}});
+const ready=fetch('arena-sample.csv?v=18').then(r=>{if(!r.ok)throw Error('サンプルCSVを取得できません');return r.text()}).then(s=>{defaultSource=parseArenaCSV(s);if(!importTouched){source=defaultSource;showDeck('標準問題')}}).catch(e=>{if(!importTouched){deckError=e.message;$('deckInfo').textContent='標準問題の読込失敗：'+deckError;say(deckError)}});
 const showDeck=name=>$('deckInfo').textContent=name+'：'+source.length+'問';
 const copy=x=>JSON.parse(JSON.stringify(x));
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -18,12 +18,14 @@ function startReason({unlocked,code,busy,game,members,source,deckError,membersLo
  const roster=Object.values(members);
  if(!roster.length)return '参加者0人：生徒用URLまたはルームコードを共有し、最低1人の参加を待ってください。参加すると開始ボタンが有効になります。';
  if(roster.length>MAX)return '参加上限は40人です。新しいルームで40人以内にしてください。';
- if(roster.some(v=>!validNickname(v.name)))return 'ニックネーム形式が正しくありません。新しいルームで参加し直してください。';
+ if(roster.some(v=>!validNickname(v.name)))return 'ニックネーム形式が正しくありません。ログイン名をクリックして退出させ、正しい名前で再参加をお願いします。';
  return '';
 }
 function render(){
  const finished=game?.status==='finished';$('resultSaveNotice').hidden=!finished;$('resultSaveNotice').textContent=finished?(resultSaved?'成績CSVのダウンロードを開始しました。ファイルを確認してからルームを削除してください。':'大会終了：ルーム削除やタブを閉じる前に「成績CSV保存」を押してください。'):'';$('download').disabled=!game;$('download').classList.toggle('saveRecommended',finished&&!resultSaved);
- $('count').textContent=Object.keys(members).length;$('roster').replaceChildren(...Object.values(members).map(m=>{let el=document.createElement('span');el.textContent=m.name;return el}));
+ $('count').textContent=Object.keys(members).length;const canEject=unlocked&&!!code&&!game&&!busy&&membersLoaded;
+ $('rosterHint').textContent=game?'大会開始後は参加者の退出操作はできません。':'大会開始前はログイン名をクリックして退出させられます。正しい名前で再参加できます。';
+ $('roster').replaceChildren(...Object.entries(members).map(([uid,m])=>{const el=document.createElement('button');el.type='button';el.textContent=m.name;el.title=canEject?'この参加者を退出させる':'';el.disabled=!canEject;el.onclick=()=>ejectMember(uid,m);return el}));
  const reason=startReason({unlocked,code,busy,game,members,source,deckError,membersLoaded});$('start').disabled=Boolean(reason);$('startStatus').textContent=reason||('準備完了：'+Object.keys(members).length+'人・'+source.length+'問。大会を開始できます。');$('startStatus').classList.toggle('readyStatus',!reason);$('useStandard').disabled=busy||!!game;$('stop').disabled=busy||game?.status!=='playing';$('delete').disabled=busy||game?.status==='playing';$('import').disabled=busy||!!game;$('lockTeacher').disabled=busy||!!code;
  if(game){$('remaining').textContent=Object.keys(game.coins||{}).length;$('generation').textContent=game.generation;let sec=game.status==='finished'?0:Math.max(0,Math.ceil((game.end-f.now())/1000));$('time').textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
  const rows=sortedPlayers(game?.players,game?.rankMode).map(([id,p],i)=>{const row=document.createElement('tr');for(const v of [i+1,p.name,totalScore(p),p.earned,p.quizEarned||0,p.fieldEarned||0,buildBonus(p),p.coins,p.correct+' / '+p.attempts,p.picked,p.built,p.removed,p.treasures||0,p.mined||0,p.streak||0]){let cell=document.createElement('td');cell.textContent=v;row.append(cell)}return row});$('ranks').replaceChildren(...rows)
@@ -34,8 +36,17 @@ async function create(){
  if(!unlocked)throw Error('教員パスワードが必要です');await ready;f=await firebase();const candidate=roomCode(),candidateRef=access(f,candidate),now=f.now();try{await candidateRef.set('meta',{owner:f.uid,created:now,expires:now+7200000,open:true})}catch(e){if(String(e.message).toLowerCase().includes('permission')){unlocked=false;showLocked('認証の有効期限が切れました。再入力してください。');}throw e}code=candidate;r=candidateRef;
  // Demo rooms end if the host disconnects; erase their transient learning records.
  try{await f.d.onDisconnect(r.ref('')).remove()}catch(err){await r.remove('');code='';r=null;throw Error('データ削除の準備ができなかったためルームを終了しました。')}
- $('room').hidden=false;$('code').textContent=code;$('studentLink').href='arena.html?v=17&room='+code;$('create').disabled=true;
+ $('room').hidden=false;$('code').textContent=code;$('studentLink').href='arena.html?v=18&room='+code;$('create').disabled=true;
  membersLoaded=false;watch('members',v=>{members=v||{};membersLoaded=true;render()});watch('positions',updatePositions);watch('requests',v=>requests=v||{});say('ルームを作成しました。');timer=setInterval(tick,150);
+}
+async function ejectMember(uid,expected){
+ if(!unlocked||!code||!r||busy||game||!membersLoaded||!members[uid]||!eq(members[uid],expected))return;
+ if(!confirm('「'+expected.name+'」をルームから退出させますか？ 正しい名前で再参加できます。'))return;
+ busy=true;render();try{
+  const [meta,latest]=await Promise.all([r.get('meta'),r.get('members/'+uid)]);
+  if(!meta?.open||meta.owner!==f.uid||game||!eq(latest,expected))throw Error('参加状態が変わりました。最新の一覧から操作してください。');
+  await r.remove('members/'+uid);say('「'+expected.name+'」を退出させました。');
+ }catch(e){say('退出できませんでした：'+e.message)}finally{busy=false;render()}
 }
 async function start(){
  if(!unlocked||!code||!r||game)throw Error('新しいルームを作成してから開始してください。');

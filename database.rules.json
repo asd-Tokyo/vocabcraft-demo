@@ -33,7 +33,7 @@
           ".read": "(auth != null && root.child('arenaRooms/'+$code+'/meta/owner').val() === auth.uid) && root.child('arenaRooms/'+$code+'/meta/expires').val() > now",
           "$uid": {
             ".read": "(auth != null && auth.uid === $uid) && root.child('arenaRooms/'+$code+'/meta/expires').val() > now",
-            ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('arenaRooms/'+$code+'/meta/open').val() === true && root.child('arenaRooms/'+$code+'/meta/expires').val() > now",
+            ".write": "auth != null && root.child('arenaRooms/'+$code+'/meta/open').val() === true && root.child('arenaRooms/'+$code+'/meta/expires').val() > now && ((auth.uid === $uid && !data.exists() && newData.exists()) || (root.child('arenaRooms/'+$code+'/meta/owner').val() === auth.uid && !root.child('arenaRooms/'+$code+'/game').exists() && data.exists() && !newData.exists()))",
             ".validate": "newData.hasChildren(['name','joined']) && newData.child('name').isString() && newData.child('name').val().matches(/^[A-Za-z][A-Za-z0-9]{0,17}$/) && newData.child('joined').isNumber() && newData.child('joined').val() >= now-60000 && newData.child('joined').val() <= now+60000",
             "name": {},
             "joined": {},
