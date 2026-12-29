@@ -1,8 +1,8 @@
-import {chooseKnockback,flightActive} from './arena-motion.mjs?v=28';
-import {encountersInitial,tickEncounters,encounterAction,duelActive,duelFor,RULES,shopGuardActive,clearShopGuard} from './arena-encounters.mjs?v=28';
-import {parseCSV,csvRows,grade,normalize,shuffle,escapeCSV} from './engine.mjs?v=28';
-import {SHOP,PADS,FIELD_CAP,active,distance,mineKind,expansionInitial,spawnLoot,tickExpansion,fieldAward,resetField,awardQuiz,lootPosition} from './arena-expansion.mjs?v=28';
-import {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell,trampolineLaunch} from './arena-world.mjs?v=28';
+import {chooseKnockback,flightActive} from './arena-motion.mjs?v=29';
+import {encountersInitial,tickEncounters,encounterAction,duelActive,duelFor,RULES,shopGuardActive,clearShopGuard} from './arena-encounters.mjs?v=29';
+import {parseCSV,csvRows,grade,normalize,shuffle,escapeCSV} from './engine.mjs?v=29';
+import {SHOP,PADS,FIELD_CAP,active,distance,mineKind,expansionInitial,spawnLoot,tickExpansion,fieldAward,resetField,awardQuiz,lootPosition} from './arena-expansion.mjs?v=29';
+import {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell,trampolineLaunch} from './arena-world.mjs?v=29';
 export {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell};
 export const availablePads=g=>isNewWorld(g)?[...PADS,...trampolines(g)]:PADS;
 export {duelActive,duelFor};
@@ -151,6 +151,8 @@ export function applyAction(game,sessions,deck,uid,req,pos,now,random=Math.rando
   return true
  }
  if(req.op==='next'){
+  // Set-specific explicit T request is accepted once in any exploration mode.
+  if(req.id==='start:b'+(p.batch+1)&&(!s||s.phase==='ready')&&!flightActive(p,now)&&now<game.end&&p.nextAt>=0){sessions[uid]=beginQuestion(game,uid,deck,now);return true}
   if(!s&&freeExploration(game)&&req.id==='free'&&!flightActive(p,now)&&now<game.end){sessions[uid]=beginQuestion(game,uid,deck,now);return true}
   if(s?.phase==='ready'&&s.id===req.id&&game.quizStartMode==='key'&&req.at>=s.readyAt&&now<game.end){sessions[uid]=beginQuestion(game,uid,deck,now);return true}
   if(s?.phase==='feedback'&&s.id===req.id){if(req.answer==='world'||s.step>=s.total){returnToExploration(game,sessions,uid,now)}else sessions[uid]=beginQuestion(game,uid,deck,now,s.step+1,s);return true}
