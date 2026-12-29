@@ -1,8 +1,8 @@
-import {chooseKnockback,flightActive} from './arena-motion.mjs?v=26';
-import {encountersInitial,tickEncounters,encounterAction,duelActive,duelFor,RULES,shopGuardActive,clearShopGuard} from './arena-encounters.mjs?v=26';
-import {parseCSV,csvRows,grade,normalize,shuffle,escapeCSV} from './engine.mjs?v=26';
-import {SHOP,PADS,FIELD_CAP,active,distance,mineKind,expansionInitial,spawnLoot,tickExpansion,fieldAward,resetField,awardQuiz,lootPosition} from './arena-expansion.mjs?v=26';
-import {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell,trampolineLaunch} from './arena-world.mjs?v=26';
+import {chooseKnockback,flightActive} from './arena-motion.mjs?v=27';
+import {encountersInitial,tickEncounters,encounterAction,duelActive,duelFor,RULES,shopGuardActive,clearShopGuard} from './arena-encounters.mjs?v=27';
+import {parseCSV,csvRows,grade,normalize,shuffle,escapeCSV} from './engine.mjs?v=27';
+import {SHOP,PADS,FIELD_CAP,active,distance,mineKind,expansionInitial,spawnLoot,tickExpansion,fieldAward,resetField,awardQuiz,lootPosition} from './arena-expansion.mjs?v=27';
+import {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell,trampolineLaunch} from './arena-world.mjs?v=27';
 export {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell};
 export const availablePads=g=>isNewWorld(g)?[...PADS,...trampolines(g)]:PADS;
 export {duelActive,duelFor};
@@ -95,7 +95,7 @@ export function beginQuestion(game,uid,deck,at,step=1,previous=null){
  const q=deck[index];
  const start=at,deadline=Math.min(game.end,at+q.seconds*1000);
  clearShopGuard(p);p.batch=batch;p.nextAt=0;p.exploreStartedAt=0;
- return {phase:'question',id:'b'+batch+'q'+step,batch,step,total:game.batchSize,index,review,start,deadline,seconds:q.seconds,type:q.type,question:q.question,...(previous?.phase==='feedback'?{previousFeedbackId:previous.id,previousFeedbackUntil:at+WORLD_RETURN_GRACE_MS}:{}),...(q.type==='choice'?{options:q.options}:{})}
+ return {phase:'question',id:'b'+batch+'q'+step,batch,step,total:game.batchSize,index,review,start,deadline,seconds:q.seconds,type:q.type,question:q.question,...(previous?.phase==='feedback'?{previousFeedbackId:previous.id}:{}),...(q.type==='choice'?{options:q.options}:{})}
 }
 export function finishQuestion(game,uid,s,deck,at,answer,timeout=false){
  const p=game.players[uid],q=deck[s.index];p.lastCompletedQuiz=s.id;const ok=!timeout&&at>=s.start&&at<=s.deadline&&grade(q,answer),value=ok?reward(s.start,game.expansion?s.start+s.seconds*1000:s.deadline,at,q.type):0;
@@ -140,17 +140,25 @@ export function applyAction(game,sessions,deck,uid,req,pos,now,random=Math.rando
   sessions[uid].advanceAt=Math.max(received+feedbackDelay(game,sessions[uid].ok),now+(sessions[uid].ok?300:1000));
   return true
  }
- if(flightActive(p,now))return fail('吹き飛ばされている間は操作できません');
  if(req.op==='next'){
-  if(!s&&freeExploration(game)&&req.id==='free'&&now<game.end){sessions[uid]=beginQuestion(game,uid,deck,now);return true}
+  if(!s&&freeExploration(game)&&req.id==='free'&&!flightActive(p,now)&&now<game.end){sessions[uid]=beginQuestion(game,uid,deck,now);return true}
   if(s?.phase==='ready'&&s.id===req.id&&game.quizStartMode==='key'&&req.at>=s.readyAt&&now<game.end){sessions[uid]=beginQuestion(game,uid,deck,now);return true}
-  if(s?.phase==='feedback'&&s.id===req.id){if(req.answer==='world'||s.step>=s.total){returnToExploration(game,sessions,uid,Math.max(s.start,Math.min(now,req.at)))}else sessions[uid]=beginQuestion(game,uid,deck,now,s.step+1,s);return true}
-  // The browser can click feedback just as the host auto-advances. Only the immediately
-  // preceding graded question is eligible; the unseen question is resumed next time.
-  if(req.answer==='world'&&s?.phase==='question'&&s.previousFeedbackId===req.id&&now<=s.previousFeedbackUntil+1000&&req.at<=s.previousFeedbackUntil){p.resumeQuestion={index:s.index,review:!!s.review};returnToExploration(game,sessions,uid,Math.max(s.start,Math.min(now,req.at)));return true}
-  if(req.answer==='world'&&!s&&p.lastCompletedQuiz===req.id&&now<(p.exploreStartedAt||0)+WORLD_RETURN_GRACE_MS)return true;
+  if(s?.phase==='feedback'&&s.id===req.id){if(req.answer==='world'||s.step>=s.total){returnToExploration(game,sessions,uid,now)}else sessions[uid]=beginQuestion(game,uid,deck,now,s.step+1,s);return true}
+  // Return is a set-level choice after the first graded question. An already
+  // submitted click remains valid even if the host has advanced or timed out
+  // another question in that same set. Never apply to a newer set.
+  if(req.answer==='world'){
+   const match=/^b(\d+)q(\d+)$/.exec(req.id||'');
+   const batch=match?Number(match[1]):0,step=match?Number(match[2]):0;
+   if(s&&batch===s.batch&&step>=1&&step<s.step){
+    if(s.phase==='question')p.resumeQuestion={index:s.index,review:!!s.review};
+    if(s.phase==='question'||s.phase==='feedback'){returnToExploration(game,sessions,uid,now);return true}
+   }
+   if(!s&&batch===p.batch&&step>=1&&step<=game.batchSize&&p.lastCompletedQuiz?.startsWith('b'+batch+'q'))return true;
+  }
   return fail('次の問題に進めません')
  }
+ if(flightActive(p,now))return fail('吹き飛ばされている間は操作できません');
  if(active(p,'freeze',now))return fail('凍結中です');
  if(s||p.nextAt>0&&(req.at>=p.nextAt||game.expansion&&now>=p.nextAt))return fail('探索時間が終了しました');
  // Positions are written by the authenticated student, not scores. A collision claim
