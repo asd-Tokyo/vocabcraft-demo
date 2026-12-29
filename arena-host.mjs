@@ -1,9 +1,9 @@
-import {parseArenaCSV,initialGame,stepClock,applyAction,sortedPlayers,totalScore,buildBonus,escapeCSV,shuffle,MAX} from './arena-core.mjs?v=25';
-import {validNickname} from './arena-expansion.mjs?v=24';
-import {firebase,access,roomCode,grantTeacher,revokeTeacher} from './arena-network.mjs?v=24';
+import {parseArenaCSV,initialGame,stepClock,applyAction,sortedPlayers,totalScore,buildBonus,escapeCSV,shuffle,MAX} from './arena-core.mjs?v=26';
+import {validNickname} from './arena-expansion.mjs?v=26';
+import {firebase,access,roomCode,grantTeacher,revokeTeacher} from './arena-network.mjs?v=26';
 const $=id=>document.getElementById(id),say=s=>$('msg').textContent=s;
 let f,r,code='',members={},positions={},requests={},game=null,sessions={},deck=[],source=[],subs=[],timer=null,busy=false,stopRequested=false,ticking=false,unlocked=false,resultSaved=false,deckError='',importTouched=false,defaultSource=[],membersLoaded=false,starting=false;
-const ready=fetch('arena-sample.csv?v=24').then(r=>{if(!r.ok)throw Error('サンプルCSVを取得できません');return r.text()}).then(s=>{defaultSource=parseArenaCSV(s);if(!importTouched){source=defaultSource;showDeck('標準問題')}}).catch(e=>{if(!importTouched){deckError=e.message;$('deckInfo').textContent='標準問題の読込失敗：'+deckError;say(deckError)}});
+const ready=fetch('arena-sample.csv?v=26').then(r=>{if(!r.ok)throw Error('サンプルCSVを取得できません');return r.text()}).then(s=>{defaultSource=parseArenaCSV(s);if(!importTouched){source=defaultSource;showDeck('標準問題')}}).catch(e=>{if(!importTouched){deckError=e.message;$('deckInfo').textContent='標準問題の読込失敗：'+deckError;say(deckError)}});
 const showDeck=name=>$('deckInfo').textContent=name+'：'+source.length+'問';
 const copy=x=>JSON.parse(JSON.stringify(x));
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -31,7 +31,7 @@ function render(){
  if(game){$('remaining').textContent=Object.keys(game.coins||{}).length;$('generation').textContent=game.generation;let sec=game.status==='finished'?0:Math.max(0,Math.ceil((game.end-f.now())/1000));$('time').textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
  const rows=sortedPlayers(game?.players,game?.rankMode).map(([id,p],i)=>{const row=document.createElement('tr');for(const v of [i+1,p.name,totalScore(p),p.earned,p.quizEarned||0,p.fieldEarned||0,buildBonus(p),p.coins,p.correct+' / '+p.attempts,p.picked,p.built,p.removed,p.treasures||0,p.mined||0,p.streak||0]){let cell=document.createElement('td');cell.textContent=v;row.append(cell)}return row});$('ranks').replaceChildren(...rows)
 }
-function updatePositions(v){const next=v||{},result={};for(const [uid,pos] of Object.entries(next)){const old=positions[uid],dx=old?pos.x-old.x:0,dz=old?pos.z-old.z:0,n=Math.hypot(dx,dz);result[uid]={...pos,...(n>.12?{hx:dx/n,hz:dz/n}:old&&Number.isFinite(old.hx)?{hx:old.hx,hz:old.hz}:{})}}positions=result}
+function updatePositions(v){const next=v||{},result={};for(const [uid,pos] of Object.entries(next)){const old=positions[uid],dx=old?pos.x-old.x:0,dz=old?pos.z-old.z:0,n=Math.hypot(dx,dz);result[uid]={...pos,...(n>.12?{hx:dx/n,hz:dz/n,headingAt:pos.at}:old&&Number.isFinite(old.hx)?{hx:old.hx,hz:old.hz,headingAt:old.headingAt}:{})}}positions=result}
 function watch(p,fn){subs.push(r.watch(p,fn,e=>say('同期エラー：'+e.message)))}
 function lobbyRosterData(members){const sorted=Object.entries(members).sort((a,b)=>a[1].joined-b[1].joined||a[0].localeCompare(b[0]));const names={};for(const [i,[,m]] of sorted.slice(0,MAX).entries())names['p'+String(i).padStart(2,'0')]=String(m.name).slice(0,18)||'参加者';return {count:sorted.length,...(sorted.length?{names}:{})}}
 function publishLobbyRoster(){if(!r||!code||game||starting)return;const scope=code;return r.set('lobbyRoster',lobbyRosterData(members)).catch(e=>{if(code===scope&&!game&&!starting)say('参加者一覧の同期エラー：'+e.message)})}
@@ -40,7 +40,7 @@ async function create(){
  if(!unlocked)throw Error('教員パスワードが必要です');await ready;f=await firebase();const candidate=roomCode(),candidateRef=access(f,candidate),now=f.now();try{await candidateRef.set('meta',{owner:f.uid,created:now,expires:now+7200000,open:true})}catch(e){if(String(e.message).toLowerCase().includes('permission')){unlocked=false;showLocked('認証の有効期限が切れました。再入力してください。');}throw e}code=candidate;r=candidateRef;
  // Demo rooms end if the host disconnects; erase their transient learning records.
  try{await f.d.onDisconnect(r.ref('')).remove()}catch(err){await r.remove('');code='';r=null;throw Error('データ削除の準備ができなかったためルームを終了しました。')}
- $('room').hidden=false;$('code').textContent=code;$('studentLink').href='arena.html?v=25&room='+code;$('create').disabled=true;
+ $('room').hidden=false;$('code').textContent=code;$('studentLink').href='arena.html?v=26&room='+code;$('create').disabled=true;
  membersLoaded=false;watch('members',v=>{members=v||{};membersLoaded=true;render();publishLobbyRoster()});watch('positions',updatePositions);watch('requests',v=>requests=v||{});say('ルームを作成しました。');timer=setInterval(tick,150);
 }
 async function ejectMember(uid,expected){

@@ -1,8 +1,8 @@
-import {chooseKnockback,flightActive} from './arena-motion.mjs?v=24';
-import {encountersInitial,tickEncounters,encounterAction,duelActive,duelFor,RULES,shopGuardActive,clearShopGuard} from './arena-encounters.mjs?v=24';
-import {parseCSV,csvRows,grade,normalize,shuffle,escapeCSV} from './engine.mjs?v=24';
-import {SHOP,PADS,FIELD_CAP,active,distance,mineKind,expansionInitial,spawnLoot,tickExpansion,fieldAward,resetField,awardQuiz,lootPosition} from './arena-expansion.mjs?v=24';
-import {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell,trampolineLaunch} from './arena-world.mjs?v=24';
+import {chooseKnockback,flightActive} from './arena-motion.mjs?v=26';
+import {encountersInitial,tickEncounters,encounterAction,duelActive,duelFor,RULES,shopGuardActive,clearShopGuard} from './arena-encounters.mjs?v=26';
+import {parseCSV,csvRows,grade,normalize,shuffle,escapeCSV} from './engine.mjs?v=26';
+import {SHOP,PADS,FIELD_CAP,active,distance,mineKind,expansionInitial,spawnLoot,tickExpansion,fieldAward,resetField,awardQuiz,lootPosition} from './arena-expansion.mjs?v=26';
+import {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell,trampolineLaunch} from './arena-world.mjs?v=26';
 export {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell};
 export const availablePads=g=>isNewWorld(g)?[...PADS,...trampolines(g)]:PADS;
 export {duelActive,duelFor};
@@ -226,8 +226,13 @@ function expansionAction(g,sessions,uid,req,rp,now,positions,fail){
   if((p.fieldRound||0)>=FIELD_CAP)return fail('探索報酬上限：次のクイズへ');const value=fieldAward(p,c.value);delete g.loot[k];p.treasures=(p.treasures||0)+1;p.feedback=(c.kind==='gold'||c.kind==='moving'?'イベントコイン！ +':'宝箱発見！ +')+value;return true;
  }
  if(id.startsWith('pad:')){
-  const q=availablePads(g).find(p=>p.id===id.slice(4));if(!q||distance(q,rp)>.9||Math.abs(q.y-rp.y)>.6)return fail('台に乗ってください');if(p.padAt!=null&&at-p.padAt<3500)return fail('台は充電中です');
-  p.padAt=at;if(q.kind==='trampoline')p.launch=trampolineLaunch(q,req.seq,at);else if(q.kind==='jump')p.launch={seq:req.seq,at};else{const d=PADS.find(v=>v.kind==='portal'&&v.id!==q.id);p.warp={seq:req.seq,x:d.x,y:d.y,z:d.z}}p.feedback=q.kind==='trampoline'?'トランポリン！ 約20ブロックジャンプ':q.kind==='jump'?'ジャンプ台！':'ポータル移動';return true
+  const [,padId,headingText]=id.split(':');const q=availablePads(g).find(p=>p.id===padId);if(!q||distance(q,rp)>.9||Math.abs(q.y-rp.y)>.6)return fail('台に乗ってください');if(p.padAt!=null&&at-p.padAt<3500)return fail('台は充電中です');
+  p.padAt=at;if(q.kind==='trampoline'){
+   const observed=positions[uid],fresh=observed&&Number.isFinite(observed.headingAt)&&Math.abs(at-observed.headingAt)<=650&&Math.hypot(observed.hx,observed.hz)>.1;
+   const deg=headingText!==undefined&&/^\d{1,3}$/.test(headingText)?Number(headingText):NaN,a=deg*Math.PI/180;
+   const direction=fresh?{x:observed.hx,z:observed.hz}:Number.isFinite(deg)&&deg<360?{x:Math.sin(a),z:-Math.cos(a)}:null;
+   p.launch=trampolineLaunch(q,req.seq,at,direction,!isLargeWorld(g))
+  }else if(q.kind==='jump')p.launch={seq:req.seq,at};else{const d=PADS.find(v=>v.kind==='portal'&&v.id!==q.id);p.warp={seq:req.seq,x:d.x,y:d.y,z:d.z}}p.feedback=q.kind==='trampoline'?'トランポリン！ 約60ブロックジャンプ':q.kind==='jump'?'ジャンプ台！':'ポータル移動';return true
  }
  if(!g.shopEnabled)return fail('ショップは無効です');
  const parts=id.split(':'),name=parts[1],item=Object.hasOwn(SHOP,name)?SHOP[name]:null;if(!item)return fail('不明なアイテム');if(item.attack&&!g.sabotage)return fail('妨害は無効です');if(p.shopAt!=null&&at-p.shopAt<1500)return fail('アイテムは1.5秒間隔です');if(active(p,name,now))return fail('使用中です');

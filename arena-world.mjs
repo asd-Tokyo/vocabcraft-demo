@@ -51,7 +51,7 @@ export const isNewWorld=g=>g?.worldVersion===1||isLargeWorld(g);
 export const riverCell=(x,z,g)=>isLargeWorld(g)?Math.abs(x-riverCenter(z))<=13:x>=-5&&x<=5&&z>=18&&z<=23&&!platformCell(x,z);
 export const worldArea=(x,z,g)=>landmarks(g).find(a=>x>=a.xmin&&x<=a.xmax&&z>=a.zmin&&z<=a.zmax)||null;
 export const baseLandmark=(g,x,y,z)=>isNewWorld(g)&&!g.holes?.[key(x,y,z)]?(isLargeWorld(g)?largeBlocks:blocks).get(key(x,y,z)):undefined;
-export const TRAMPOLINE_RANGE=20,TRAMPOLINE_GRAVITY=15,TRAMPOLINE_APEX=5.6;
+export const TRAMPOLINE_RANGE=60,TRAMPOLINE_GRAVITY=15,TRAMPOLINE_APEX=18;
 export const TRAMPOLINES=Object.freeze([
  {id:'trampoline0',x:-20.5,y:0,z:-15.5,kind:'trampoline',dx:1,dz:0},
  {id:'trampoline1',x:20.5,y:0,z:-15.5,kind:'trampoline',dx:-1,dz:0},
@@ -197,12 +197,18 @@ export const TRAMPOLINES_V2=Object.freeze([...TRAMPOLINES,
  {id:'trampoline4',x:-26.5,y:0,z:-22.5,kind:'trampoline',dx:1,dz:0},
  {id:'trampoline5',x:30.5,y:0,z:-20.5,kind:'trampoline',dx:-1,dz:0},
  {id:'trampoline6',x:-8.5,y:0,z:31.5,kind:'trampoline',dx:1,dz:0},
- {id:'trampoline7',x:67.5,y:0,z:-2.5,kind:'trampoline',dx:0,dz:1}
+ {id:'trampoline7',x:67.5,y:0,z:-2.5,kind:'trampoline',dx:0,dz:1},
+ {id:'trampoline8',x:-60.5,y:0,z:-40.5,kind:'trampoline',dx:1,dz:0},
+ {id:'trampoline9',x:-60.5,y:0,z:40.5,kind:'trampoline',dx:1,dz:0},
+ {id:'trampoline10',x:30.5,y:0,z:45.5,kind:'trampoline',dx:0,dz:-1},
+ {id:'trampoline11',x:68.5,y:0,z:47.5,kind:'trampoline',dx:-1,dz:0}
 ]);
 export const trampolines=g=>isLargeWorld(g)?TRAMPOLINES_V2:g?.worldVersion===1?TRAMPOLINES:[];
-export function trampolineLaunch(p,seq,at){
- const vy=Math.sqrt(2*TRAMPOLINE_GRAVITY*TRAMPOLINE_APEX),t=2*vy/TRAMPOLINE_GRAVITY,v=TRAMPOLINE_RANGE/t;
- return {seq,at,x:p.x,y:p.y,z:p.z,vx:p.dx*v,vz:p.dz*v,vy,gravity:TRAMPOLINE_GRAVITY};
+export function trampolineLaunch(p,seq,at,direction=null,legacy=false){
+ const apex=legacy?5.6:TRAMPOLINE_APEX,range=legacy?20:TRAMPOLINE_RANGE;
+ const vy=Math.sqrt(2*TRAMPOLINE_GRAVITY*apex),t=2*vy/TRAMPOLINE_GRAVITY,v=range/t;
+ const n=Math.hypot(direction?.x,direction?.z),dx=Number.isFinite(n)&&n>.1?direction.x/n:p.dx,dz=Number.isFinite(n)&&n>.1?direction.z/n:p.dz;
+ return {seq,at,x:p.x,y:p.y,z:p.z,vx:dx*v,vz:dz*v,vy,gravity:TRAMPOLINE_GRAVITY};
 }
 // Exact kinematics over small, collision-checked substeps; returns the last safe point.
 // Landing or hitting any obstacle terminates ballistic horizontal momentum safely.
