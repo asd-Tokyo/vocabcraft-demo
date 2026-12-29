@@ -1,9 +1,9 @@
-import {parseArenaCSV,initialGame,stepClock,applyAction,sortedPlayers,totalScore,buildBonus,escapeCSV,shuffle,MAX} from './arena-core.mjs?v=29';
-import {validNickname} from './arena-expansion.mjs?v=29';
-import {firebase,access,roomCode,grantTeacher,revokeTeacher} from './arena-network.mjs?v=29';
+import {parseArenaCSV,initialGame,stepClock,applyAction,sortedPlayers,totalScore,buildBonus,escapeCSV,shuffle,MAX} from './arena-core.mjs?v=30';
+import {validNickname} from './arena-expansion.mjs?v=30';
+import {firebase,access,roomCode,grantTeacher,revokeTeacher} from './arena-network.mjs?v=30';
 const $=id=>document.getElementById(id),say=s=>$('msg').textContent=s;
 let f,r,code='',members={},positions={},requests={},game=null,sessions={},deck=[],source=[],subs=[],timer=null,busy=false,stopRequested=false,ticking=false,unlocked=false,resultSaved=false,deckError='',importTouched=false,defaultSource=[],membersLoaded=false,starting=false;
-const ready=fetch('arena-sample.csv?v=29').then(r=>{if(!r.ok)throw Error('サンプルCSVを取得できません');return r.text()}).then(s=>{defaultSource=parseArenaCSV(s);if(!importTouched){source=defaultSource;showDeck('標準問題')}}).catch(e=>{if(!importTouched){deckError=e.message;$('deckInfo').textContent='標準問題の読込失敗：'+deckError;say(deckError)}});
+const ready=fetch('arena-sample.csv?v=30').then(r=>{if(!r.ok)throw Error('サンプルCSVを取得できません');return r.text()}).then(s=>{defaultSource=parseArenaCSV(s);if(!importTouched){source=defaultSource;showDeck('標準問題')}}).catch(e=>{if(!importTouched){deckError=e.message;$('deckInfo').textContent='標準問題の読込失敗：'+deckError;say(deckError)}});
 const showDeck=name=>$('deckInfo').textContent=name+'：'+source.length+'問';
 const copy=x=>JSON.parse(JSON.stringify(x));
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -40,7 +40,7 @@ async function create(){
  if(!unlocked)throw Error('教員パスワードが必要です');await ready;f=await firebase();const candidate=roomCode(),candidateRef=access(f,candidate),now=f.now();try{await candidateRef.set('meta',{owner:f.uid,created:now,expires:now+7200000,open:true})}catch(e){if(String(e.message).toLowerCase().includes('permission')){unlocked=false;showLocked('認証の有効期限が切れました。再入力してください。');}throw e}code=candidate;r=candidateRef;
  // Demo rooms end if the host disconnects; erase their transient learning records.
  try{await f.d.onDisconnect(r.ref('')).remove()}catch(err){await r.remove('');code='';r=null;throw Error('データ削除の準備ができなかったためルームを終了しました。')}
- $('room').hidden=false;$('code').textContent=code;$('studentLink').href='arena.html?v=29&room='+code;$('create').disabled=true;
+ $('room').hidden=false;$('code').textContent=code;$('studentLink').href='arena.html?v=30&room='+code;$('create').disabled=true;
  membersLoaded=false;watch('members',v=>{members=v||{};membersLoaded=true;render();publishLobbyRoster()});watch('positions',updatePositions);watch('requests',v=>requests=v||{});say('ルームを作成しました。');timer=setInterval(tick,150);
 }
 async function ejectMember(uid,expected){
