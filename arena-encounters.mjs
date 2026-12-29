@@ -1,4 +1,4 @@
-import {flightActive,KNOCKBACK_MS} from './arena-motion.mjs?v=27';
+import {flightActive,KNOCKBACK_MS} from './arena-motion.mjs?v=28';
 // Arena 3.7 — host-authoritative encounter events. No additional Firebase paths
 // or client-writable game state. Existing pick/answer request channels are reused.
 export const RULES=Object.freeze({freezeMs:5000,freezeCooldown:30000,shopGuardMs:8000,shopGuardCooldown:30000,monsterInterval:90000,monsterMs:15000,monsterHP:3,monsterReward:15,monsterPenalty:5,monsterSpeed:3.4,redSpeed:4.1,monsterMax:4,monsterTick:250,monsterScale:2,chaseMs:3000,approachMs:5000,nearRange:5.5,restMs:1200,lastTargetMs:4000,escapeRange:23,catchRange:1.55,turnRate:1.9,ballRange:12,ballMax:3,duelMs:15000,offerMs:8000,duelWin:15,duelOther:3,duelCooldown:30000,pairCooldown:60000,resultMs:4000,encounterCap:30});
@@ -48,8 +48,8 @@ function spawnMonster(g,s,e,now,positions,walkable,random=Math.random){
  // assigned a ghost, then select a different sector around that participant.
  const order=candidates.slice();for(let j=order.length-1;j>0;j--){const k=Math.floor(random()*(j+1));[order[j],order[k]]=[order[k],order[j]]}
  const usedAnchors=new Set(),placed=[],previous=new Set(e.lastSpawnCells||[]);
- const spacing=(x,z)=>placed.length?Math.min(...placed.map(v=>Math.hypot(x-v.x,z-v.z))):Infinity;
- const nearest=(x,z)=>Math.min(...candidates.map(([,p])=>Math.hypot(x-p.x,z-p.z)));
+ const spacing=(x,z)=>{let d=Infinity;for(const v of placed)d=Math.min(d,Math.hypot(x-v.x,z-v.z));return d};
+ const nearest=(x,z)=>{let d=Infinity;for(const [,p] of candidates){d=Math.min(d,Math.hypot(x-p.x,z-p.z));if(d<8)break}return d};
  for(let i=0;i<colors.length;i++){
   const anchors=order.slice().sort((a,b)=>Number(usedAnchors.has(a[0]))-Number(usedAnchors.has(b[0])));
   let loc=null,best=null;
@@ -61,8 +61,8 @@ function spawnMonster(g,s,e,now,positions,walkable,random=Math.random){
    for(let n=0;n<36;n++){
     const a=phase+n*Math.PI*2/12,r=n<12?17+random()*3:n<24?14+random()*3:11+random()*3;
     const x=Math.floor(anchor.x+Math.cos(a)*r)+.5,z=Math.floor(anchor.z+Math.sin(a)*r)+.5;
-    const sep=spacing(x,z),d=nearest(x,z);
-    if(previous.has(x+','+z)||sep<8||d<8||d>RULES.escapeRange||!walkable(g,Math.floor(x),Math.floor(z)))continue;
+    if(previous.has(x+','+z))continue;const sep=spacing(x,z);if(sep<8)continue;const d=nearest(x,z);
+    if(d<8||d>RULES.escapeRange||!walkable(g,Math.floor(x),Math.floor(z)))continue;
     const v={x,z,anchor,anchorId,sep};
     if(sep>=25){loc=v;break}
     if(!best||sep>best.sep)best=v;

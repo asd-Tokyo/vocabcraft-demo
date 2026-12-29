@@ -1,8 +1,8 @@
-import {chooseKnockback,flightActive} from './arena-motion.mjs?v=27';
-import {encountersInitial,tickEncounters,encounterAction,duelActive,duelFor,RULES,shopGuardActive,clearShopGuard} from './arena-encounters.mjs?v=27';
-import {parseCSV,csvRows,grade,normalize,shuffle,escapeCSV} from './engine.mjs?v=27';
-import {SHOP,PADS,FIELD_CAP,active,distance,mineKind,expansionInitial,spawnLoot,tickExpansion,fieldAward,resetField,awardQuiz,lootPosition} from './arena-expansion.mjs?v=27';
-import {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell,trampolineLaunch} from './arena-world.mjs?v=27';
+import {chooseKnockback,flightActive} from './arena-motion.mjs?v=28';
+import {encountersInitial,tickEncounters,encounterAction,duelActive,duelFor,RULES,shopGuardActive,clearShopGuard} from './arena-encounters.mjs?v=28';
+import {parseCSV,csvRows,grade,normalize,shuffle,escapeCSV} from './engine.mjs?v=28';
+import {SHOP,PADS,FIELD_CAP,active,distance,mineKind,expansionInitial,spawnLoot,tickExpansion,fieldAward,resetField,awardQuiz,lootPosition} from './arena-expansion.mjs?v=28';
+import {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell,trampolineLaunch} from './arena-world.mjs?v=28';
 export {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell};
 export const availablePads=g=>isNewWorld(g)?[...PADS,...trampolines(g)]:PADS;
 export {duelActive,duelFor};
@@ -85,7 +85,7 @@ export function initialGame(members,now,settings){
  const exploreMs=configured===0?0:Math.min(configured,minutes===1?25000:minutes*60000-25000),manualReturn=!!settings.manualReturn,quizStartMode=settings.quizStartMode==='key'?'key':'auto',rankMode=['score','earned','correct'].includes(settings.rankMode)?settings.rankMode:'score';
  let players={};Object.entries(members).sort((a,b)=>a[1].joined-b[1].joined||a[0].localeCompare(b[0])).forEach(([id,m],i)=>players[id]={name:m.name,plot:i,coins:0,earned:0,correct:0,attempts:0,built:0,buildValue:0,picked:0,removed:0,quizEarned:0,fieldEarned:0,ack:0,feedback:'',batch:0,cursor:0,exploreStartedAt:now,nextAt:exploreMs===0?now+minutes*60000+1:now+exploreMs});
  if(settings.expansion)for(const [uid,p] of Object.entries(players))Object.assign(p,{uid,expanded:true,fieldRound:0,streak:0,batchCorrect:0,questionCount:0,reviewQueue:[],effects:{}});
- const game={...(settings.expansion?expansionInitial(now,settings):{}),...([1,WORLD_VERSION].includes(settings.worldVersion)?{worldVersion:settings.worldVersion}:{}),effectsEnabled:settings.effectsEnabled!==false,bgmEnabled:settings.bgmEnabled!==false,status:'playing',start:now,end:now+minutes*60000,batchSize,exploreMs,manualReturn,quizStartMode,rankMode,players,coins:{},generation:0,blocks:{},holes:{}};game.coins=spawnCoins(0,game.blocks,Math.random,game.holes,game);const encounter=encountersInitial(now,settings);if(encounter)game.encounter=encounter;return game
+ const game={...(settings.expansion?expansionInitial(now,settings):{}),...([1,WORLD_VERSION].includes(settings.worldVersion)?{worldVersion:settings.worldVersion}:{}),effectsEnabled:settings.effectsEnabled!==false,bgmEnabled:settings.bgmEnabled!==false,status:'playing',start:now,end:now+minutes*60000,batchSize,exploreMs,manualReturn,quizStartMode,rankMode,players,coins:{},generation:0,terrainRevision:0,blocks:{},holes:{}};game.coins=spawnCoins(0,game.blocks,Math.random,game.holes,game);const encounter=encountersInitial(now,settings);if(encounter)game.encounter=encounter;return game
 }
 const validId=s=>typeof s==='string'&&s.length>0&&s.length<=50;
 export function beginQuestion(game,uid,deck,at,step=1,previous=null){
@@ -107,7 +107,17 @@ export function finishQuestion(game,uid,s,deck,at,answer,timeout=false){
 export function stepClock(game,sessions,deck,now,positions={}){
  if(game.status!=='playing')return false;
  if(now>=game.end){game.status='finished';for(const uid of Object.keys(sessions))sessions[uid]=null;return true}
- let changed=tickExpansion(game,now);if(game.encounter)changed=tickEncounters(game,sessions,now,positions,{walkable:(g,x,z)=>terrainBounds(x,-1,z,g)&&worldTerrainSolid(g,x,-1,z)&&!worldSolid(g,x,0,z)&&!worldSolid(g,x,1,z),monsterWalkable:(g,x,z)=>{for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){const a=x+dx,b=z+dz;if(!terrainBounds(a,-1,b,g)||!worldTerrainSolid(g,a,-1,b)||[0,1,2,3].some(y=>worldSolid(g,a,y,b)))return false}return true},safe:(x,z)=>safeRespawn(game.holes,game.blocks,x,z,game),knockback:(p,m)=>chooseKnockback(game,p,m,worldSolid,worldTerrainSolid,worldLimits,trampolineCell)})||changed;
+ let changed=tickExpansion(game,now);
+ if(game.encounter){
+  // Terrain cannot change during encounter processing; discard caches before the next tick.
+  const useCache=Object.keys(positions).length>=8,columns=new Map(),solids=new Map(),ground=new Map();
+  const cached=(cache,key,fn)=>{if(!useCache)return fn();if(cache.has(key))return cache.get(key);const v=fn();cache.set(key,v);return v};
+  const terrain=useCache?(g,x,y,z)=>cached(ground,blockKey(x,y,z),()=>worldTerrainSolid(g,x,y,z)):worldTerrainSolid;
+  const solid=useCache?(g,x,y,z)=>cached(solids,blockKey(x,y,z),()=>worldSolid(g,x,y,z)):worldSolid;
+  const clearColumn=(g,x,z)=>terrainBounds(x,-1,z,g)&&terrain(g,x,-1,z)&&![0,1,2,3].some(y=>solid(g,x,y,z));
+  const column=useCache?(g,x,z)=>cached(columns,x+','+z,()=>clearColumn(g,x,z)):clearColumn;
+  changed=tickEncounters(game,sessions,now,positions,{walkable:(g,x,z)=>terrainBounds(x,-1,z,g)&&terrain(g,x,-1,z)&&!solid(g,x,0,z)&&!solid(g,x,1,z),monsterWalkable:(g,x,z)=>{for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)if(!column(g,x+dx,z+dz))return false;return true},safe:(x,z)=>safeRespawn(game.holes,game.blocks,x,z,game),knockback:(p,m)=>chooseKnockback(game,p,m,solid,terrain,worldLimits,trampolineCell)})||changed;
+ }
  for(const [uid,p] of Object.entries(game.players)){let s=sessions[uid];if(duelActive(game,uid))continue;
   if(s?.phase==='question'&&now>s.deadline+300){sessions[uid]=finishQuestion(game,uid,s,deck,now,'',true);changed=true;continue}
   if(s?.phase==='feedback'&&now>=s.advanceAt){if(game.manualReturn)continue;if(s.step<s.total){sessions[uid]=beginQuestion(game,uid,deck,now,s.step+1,s)}else{returnToExploration(game,sessions,uid,Math.min(now,s.advanceAt))}changed=true;continue}
@@ -186,7 +196,7 @@ export function applyAction(game,sessions,deck,uid,req,pos,now,random=Math.rando
   // Prevent sealing an uncollected floating coin inside a block.
   if(Object.values(game.coins||{}).some(c=>Math.floor(c.x)===b.x&&Math.floor(c.y)===b.y&&Math.floor(c.z)===b.z))return fail('コインのある場所には置けません');
   if(p.coins<MATERIAL_COST[b.type])return fail('コインが足りません');
-  p.coins-=MATERIAL_COST[b.type];p.built++;p.buildValue=(p.buildValue||0)+MATERIAL_COST[b.type];game.blocks??={};game.blocks[k]=b;p.feedback='ブロック設置';
+  p.coins-=MATERIAL_COST[b.type];p.built++;p.buildValue=(p.buildValue||0)+MATERIAL_COST[b.type];game.blocks??={};game.blocks[k]=b;game.terrainRevision=(game.terrainRevision||0)+1;p.feedback='ブロック設置';
   if(game.expansion&&p.built>=8&&!p.beacon&&Object.values(game.blocks).some(v=>v.owner===uid&&v.y>=2)){p.beacon=true;p.feedback+=' · ビーコン完成！ +'+fieldAward(p,6)}
   if(game.expansion&&game.event?.kind==='BUILD CHALLENGE'&&game.event.end>req.at){if(p.buildEvent!==game.event.id){p.buildEvent=game.event.id;p.buildEvents=[]}p.buildEvents??=[];if(!p.buildEvents.includes(k))p.buildEvents.push(k);if(p.buildEvents.length===3&&!p.buildClaim?.[game.event.id]){p.buildClaim={[game.event.id]:true};p.feedback+=' · 建築ミッション +'+fieldAward(p,5)}}return true
  }
@@ -199,7 +209,7 @@ export function applyAction(game,sessions,deck,uid,req,pos,now,random=Math.rando
    if(p.lastDig!=null&&req.at-p.lastDig<180)return fail('少し待ってください');
    // Require an exposed face so buried layers cannot be removed remotely.
    if(![[0,1,0],[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]].some(([dx,dy,dz])=>b.y+dy>=0||((b.y+dy)>=-GROUND_DEPTH&&!worldTerrainSolid(game,b.x+dx,b.y+dy,b.z+dz))))return fail('先に表面を掘ってください');
-   game.holes[k]=b;p.lastDig=req.at;p.feedback='地面を掘削';if(game.expansion){const mineral=mineKind(b.x,b.y,b.z,game.mineSalt);if(mineral){const value=fieldAward(p,mineral==='gem'?5:3);p.feedback+=' · '+(mineral==='gem'?'宝石':'金鉱')+' +'+value;p.mined=(p.mined||0)+1}}return true;
+   game.holes[k]=b;game.terrainRevision=(game.terrainRevision||0)+1;p.lastDig=req.at;p.feedback='地面を掘削';if(game.expansion){const mineral=mineKind(b.x,b.y,b.z,game.mineSalt);if(mineral){const value=fieldAward(p,mineral==='gem'?5:3);p.feedback+=' · '+(mineral==='gem'?'宝石':'金鉱')+' +'+value;p.mined=(p.mined||0)+1}}return true;
   }
   const k=blockKey(req.x,req.y,req.z),b=game.blocks?.[k];
   if(!b&&bounds(req.x,req.y,req.z,game)&&isNewWorld(game)){
@@ -208,7 +218,7 @@ export function applyAction(game,sessions,deck,uid,req,pos,now,random=Math.rando
     if(!nearBlock(rp,base)||![[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0]].some(([dx,dy,dz])=>!worldSolid(game,base.x+dx,base.y+dy,base.z+dz)))return fail('露出した建造物のブロックを狙ってください');
     game.holes??={};if(Object.keys(game.holes).length>=MAX_EXCAVATED)return fail('撤去上限に達しました');
     if(p.lastDig!=null&&req.at-p.lastDig<180)return fail('少し待ってください');
-    game.holes[k]={x:base.x,y:base.y,z:base.z};p.lastDig=req.at;p.feedback='共有建造物を撤去';
+    game.holes[k]={x:base.x,y:base.y,z:base.z};game.terrainRevision=(game.terrainRevision||0)+1;p.lastDig=req.at;p.feedback='共有建造物を撤去';
     // Bring a coin supported by the removed cube down to the next solid surface.
     for(const c of Object.values(game.coins||{}))if(Math.floor(c.x)===base.x&&Math.floor(c.z)===base.z&&Math.floor(c.y)===base.y+1){let y=base.y-1;while(y>=-3&&!worldSolid(game,base.x,y,base.z))y--;if(y>=-3)c.y=y+1.75;}
     return true
@@ -222,7 +232,7 @@ export function applyAction(game,sessions,deck,uid,req,pos,now,random=Math.rando
   if(cost&&victim?.lastHitAt!=null&&req.at-victim.lastHitAt<DEFENSE_COOLDOWN_MS)return fail('相手は8秒間の建築保護中です');
   p.coins-=cost;if(cost){p.removed++;p.lastAttackAt=req.at;if(victim)victim.lastHitAt=req.at}
   if(victim){victim.built=Math.max(0,victim.built-1);victim.buildValue=Math.max(0,(victim.buildValue||0)-(MATERIAL_COST[b.type]||0))}
-  if(cost&&game.expansion&&victim)victim.repairBlock=b;delete game.blocks[k];p.feedback=cost?'相手ブロックを撤去 −20コイン':'自分のブロックを撤去';return true
+  if(cost&&game.expansion&&victim)victim.repairBlock=b;delete game.blocks[k];game.terrainRevision=(game.terrainRevision||0)+1;p.feedback=cost?'相手ブロックを撤去 −20コイン':'自分のブロックを撤去';return true
  }
  return fail('不明な操作')
 }
@@ -259,8 +269,8 @@ function expansionAction(g,sessions,uid,req,rp,now,positions,fail){
  if(name==='repair'){repair=p.repairBlock;const k=repair&&blockKey(repair.x,repair.y,repair.z);if(!repair||g.blocks?.[k]||g.barriers?.[k]||!nearBlock(rp,repair)||overlap(rp,repair)||Object.values(positions).some(v=>positionOk(v,g)&&overlap(v,repair)))return fail('修復可能なブロックに近づいてください');if(![[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0]].some(([dx,dy,dz])=>worldSolid(g,repair.x+dx,repair.y+dy,repair.z+dz)))return fail('修復には足場が必要です')}
  p.coins-=cost;if(cost===0)p.voucher=null;p.shopAt=at;p.feedback=item.name+(cost?' −'+cost+'コイン':' 無料券');
  if(target){const v=g.players[target[0]];v.effects??={};v.effects[name]=now+item.ms;v.lastHitAt=at;p.lastAttackAt=at;p.feedback+=' → '+v.name}
- else if(barrier){g.barriers??={};g.barriers[blockKey(barrier.x,barrier.y,barrier.z)]=barrier;p.lastAttackAt=at}
- else if(repair){g.blocks[blockKey(repair.x,repair.y,repair.z)]=repair;p.built++;p.buildValue+=MATERIAL_COST[repair.type];p.repairBlock=null}
+ else if(barrier){g.barriers??={};g.barriers[blockKey(barrier.x,barrier.y,barrier.z)]=barrier;g.terrainRevision=(g.terrainRevision||0)+1;p.lastAttackAt=at}
+ else if(repair){g.blocks[blockKey(repair.x,repair.y,repair.z)]=repair;g.terrainRevision=(g.terrainRevision||0)+1;p.built++;p.buildValue+=MATERIAL_COST[repair.type];p.repairBlock=null}
  else{p.effects??={};p.effects[name]=now+item.ms}return true;
 }
 
