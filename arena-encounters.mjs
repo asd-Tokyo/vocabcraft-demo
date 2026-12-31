@@ -1,4 +1,4 @@
-import {flightActive,KNOCKBACK_MS} from './arena-motion.mjs?v=30';
+import {flightActive,KNOCKBACK_MS} from './arena-motion.mjs?v=31';
 // Arena 3.7 — host-authoritative encounter events. No additional Firebase paths
 // or client-writable game state. Existing pick/answer request channels are reused.
 export const RULES=Object.freeze({freezeMs:5000,freezeCooldown:30000,shopGuardMs:8000,shopGuardCooldown:30000,monsterInterval:90000,monsterMs:15000,monsterHP:3,monsterReward:15,monsterPenalty:5,monsterSpeed:3.4,redSpeed:4.1,monsterMax:4,monsterTick:250,monsterScale:2,chaseMs:3000,approachMs:5000,nearRange:5.5,restMs:1200,lastTargetMs:4000,escapeRange:23,catchRange:1.55,turnRate:1.9,ballRange:12,ballMax:3,duelMs:15000,offerMs:8000,duelWin:15,duelOther:3,duelCooldown:30000,pairCooldown:60000,resultMs:4000,encounterCap:30});
