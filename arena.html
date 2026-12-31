@@ -40,6 +40,68 @@ body.touch-layout #mapwrap #exploreLabel{font-size:9px;flex-wrap:wrap}body.touch
 #audioPanel[hidden]{display:none!important}#audioPanel{position:fixed;z-index:25;right:12px;top:min(calc(var(--hud-bottom,66px) + 8px),18vh);width:min(300px,calc(100vw - 24px));padding:12px;background:#163742f2;color:#efffee;border:1px solid #a4d4bb;border-radius:12px;box-shadow:0 5px 24px #0006;font-size:13px;max-height:75dvh;overflow:auto}#audioPanel header{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}#audioPanel .audio-row{display:grid;grid-template-columns:1fr auto;gap:4px;align-items:center;margin:9px 0}#audioPanel input[type=range]{width:100%;padding:0;grid-column:1/-1;accent-color:#b5e789;min-height:30px;touch-action:pan-y}#audioPanel button{padding:6px 9px;min-height:32px}#audioPanel small{display:block;color:#dbe9ce}#audioSettings{white-space:nowrap}@media(max-width:600px){#audioPanel{right:8px;width:min(285px,calc(100vw - 16px));top:min(calc(var(--hud-bottom,80px) + 6px),25vh)}#audioSettings{font-size:11px;padding:5px 7px}}
 /* 入場画面のルールは、普段は1行の見出しにする。 */
 #start .rules{margin:12px 0;border:1px solid #9bd3bc88;border-radius:9px;background:#244b4f;padding:0 12px}#start .rules summary{font-size:15px;font-weight:800;color:#e0f7ba;padding:11px 0;cursor:pointer;list-style-position:inside}#start .rules summary:focus-visible{outline:3px solid #f9cb6f;outline-offset:3px}#start .rules p{font-size:13px;line-height:1.65;margin:0 0 12px;color:#d3e9e1}
+/* 探索画面のHUDは背景だけを透かし、数字・文字・選択枠は見やすく残す。
+   クイズや開始／終了の画面はこれまで通り読みやすさを優先する。 */
+#brand.glass,#stats.glass,#mapwrap.glass,#leader.glass,#hint.glass,#hotbar.glass{
+ background:rgba(8,32,40,.40);border-color:rgba(196,229,209,.56);
+ backdrop-filter:none;box-shadow:0 2px 8px rgba(8,27,36,.24);
+ text-shadow:0 1px 3px #000,0 0 3px #000
+}
+#minimap{opacity:.66}
+#mapwrap #exploreMeter,#mapwrap #eventHud{background:rgba(9,28,35,.29)}
+#exploreMeter .track{background:rgba(12,37,46,.52)}
+#exploreFill{opacity:.82}
+#hud .hud-actions button,#hotbar button,#encounterBar button{background:rgba(24,59,55,.48);text-shadow:0 1px 3px #000}
+#hotbar .selected{background:rgba(54,93,60,.65);outline-color:#ecdf91}
+#hotbar i{opacity:.82}
+#target,#toast,#encounterBar,#encounterNotice,#duelResult,.duel-alert#duelPrompt,.duel-alert#duelOffer{
+ background:rgba(16,43,59,.60);backdrop-filter:none;text-shadow:0 1px 4px #000
+}
+.nametag{background:rgba(21,43,54,.45);border-color:rgba(205,234,179,.55);box-shadow:none}
+#cross{opacity:.72}
+#touch #stick{background:rgba(18,52,59,.38);border-color:rgba(216,245,202,.66);box-shadow:none}
+#stickKnob{background:rgba(105,154,112,.60)}
+#touch .rightcontrols button{background:rgba(21,52,61,.48)!important;text-shadow:0 1px 3px #000}
+#touch #touchJump{background:rgba(52,93,75,.48)!important}
+#touch #touchBuild{background:rgba(54,92,63,.48)!important}
+#touch #touchBreak{background:rgba(105,62,59,.48)!important}
+#touch #touchCrouch[aria-pressed=true]{background:rgba(81,128,95,.72)!important}
+#helpPanel .help-card,#audioPanel,#shopPanel .panel{background:rgba(13,39,46,.76);backdrop-filter:none}
+#hud .hud-actions button:hover,#hotbar button:hover,#encounterBar button:hover{background:rgba(53,101,78,.79)}
+#brand,#stats,#hud .hud-actions,#touch .rightcontrols{position:relative}
+.hud-moved{
+ position:fixed!important;inset:auto!important;left:var(--hud-x)!important;top:var(--hud-y)!important;
+ right:auto!important;bottom:auto!important;transform:none!important;margin:0!important;
+ max-width:calc(100vw - 16px)!important;width:var(--hud-width)!important
+}
+.hud-grip{
+ position:absolute!important;z-index:6!important;right:3px;top:3px;left:auto;bottom:auto;
+ display:grid!important;place-items:center;width:29px!important;height:29px!important;min-width:29px!important;min-height:29px!important;
+ padding:0!important;margin:0!important;background:rgba(12,35,42,.58)!important;color:#f0ffe7!important;
+ border:1px solid rgba(202,238,224,.65)!important;border-radius:6px!important;
+ cursor:grab!important;touch-action:none!important;pointer-events:auto!important;user-select:none!important;
+ font-size:17px!important;line-height:1!important;box-shadow:none!important;text-shadow:0 1px 2px #000
+}
+.hud-grip:active,.hud-grip.hud-dragging{cursor:grabbing!important;background:rgba(74,120,105,.80)!important}
+.hud-grip:focus-visible{outline:2px solid #ffe19a;outline-offset:2px}
+#brand>.hud-grip,#stats>.hud-grip,#hud .hud-actions>.hud-grip{top:auto;bottom:-14px;right:4px}
+#hotbar>.hud-grip,#hint>.hud-grip,#touch .rightcontrols>.hud-grip{top:-19px;right:3px}
+#leader>.hud-grip{top:3px;right:3px}
+#leader h4{padding-right:30px}
+#stick>.hud-grip{top:-2px;right:-2px}
+body.touch-layout #touch .rightcontrols>.hud-grip{width:29px!important;height:29px!important}
+@media(pointer:coarse){.hud-grip{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important}#leader h4{padding-right:35px}#hud .hud-actions>.hud-grip{bottom:-16px}}
+/* 通常はマップのハンドルだけを表示する。全体の配置を変更する時だけ残りを表示し、
+   スマートフォンでスティックやボタンに移動用アイコンが重ならないようにする。 */
+.hud-grip{display:none!important}
+#mapwrap>.hud-grip,body.hud-layout-mode .hud-grip{display:grid!important}
+#brand.glass{padding-right:68px}
+body.touch-layout #brand.glass{padding-right:65px}
+#hudLayoutToggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-width:52px;min-height:30px;padding:4px 6px;font-size:11px;letter-spacing:0;background:rgba(17,48,53,.55);pointer-events:auto;touch-action:manipulation;color:#efffec;border-color:#c8efdf88;box-shadow:none}
+#hudLayoutToggle[aria-pressed=true]{background:rgba(81,128,95,.75);border-color:#ffe19a}
+#brand>.hud-grip{left:0;right:auto}
+#stats>.hud-grip{left:0;right:auto}
+
 </style></head><body>
 <canvas id="scene" aria-label="一人称視点の3Dブロック世界"></canvas><div id="nametags" aria-label="アバターのユーザー名"></div><div id="cross"></div><div id="target"></div><div id="toast"></div>
 <div id="smokeOverlay" hidden></div><div id="hud"><div id="brand" class="glass">VOCABCRAFT ARENA<small>PUBLIC DEMO · 3.7.17</small></div><div id="stats" class="glass"><div><small>残り時間</small><strong id="time">10:00</strong></div><div><small>次の問題</small><strong id="next">60</strong></div><div><small>🪙 所持</small><strong id="coins">0</strong></div><div><small>正解</small><strong id="correct">0</strong></div><div><small>建築</small><strong id="built">0</strong></div><div><small>場のコイン</small><strong id="leftCoins">Coins: 100 left</strong></div></div><div class="hud-actions"><button id="mobileRank" aria-expanded="false" aria-controls="leader" hidden>🏆 順位</button><button id="resume" hidden title="クリックでマウス固定・ESCで解除">視点固定</button><button id="freeQuiz" hidden>▶ クイズ（T）</button><button id="helpButton" title="アイテムガイド（H）" aria-expanded="false" aria-controls="helpPanel">？ アイテム (H)</button><button id="shopButton" hidden>🛒 ショップ (F)</button><button id="audioSettings" aria-expanded="false" aria-controls="audioPanel" title="効果音・BGMの音量設定">🔊 音量</button><button id="reset">⟳ 初期化</button></div></div>
@@ -48,13 +110,100 @@ body.touch-layout #mapwrap #exploreLabel{font-size:9px;flex-wrap:wrap}body.touch
 <div id="duelPrompt" class="duel-alert" hidden role="dialog" aria-label="近くの参加者と対戦"><h2>⚔ 対戦を申し込む</h2><p id="duelTargetText"></p><div><button id="duelNearby" class="primary">申し込む (V)</button><button id="duelCancel">キャンセル (N)</button></div></div>
 <div id="duelOffer" class="duel-alert" hidden role="dialog" aria-label="タイピング対戦の申込"><h2 id="duelOfferTitle">⚔ 対戦の申込</h2><p id="duelOfferText"></p><div><button id="duelAccept" class="primary">対戦する (Y)</button><button id="duelDecline">断る (N)</button><button id="duelCancelOffer">申込を取り消す (N)</button></div></div>
 <div id="duelPanel" hidden role="dialog" aria-label="タイピング対戦"><div class="panel"><h2 id="duelTitle">⚔ タイピング対戦</h2><p id="duelTimer"></p><div id="duelText"></div><form id="duelForm"><input id="duelInput" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="英文を入力"><button class="primary" id="duelSubmit">送信</button></form><p id="duelFeedback" aria-live="polite"></p></div></div><div id="duelResult" hidden role="status"></div>
-<div id="shopPanel" hidden role="dialog" aria-label="アイテムショップ"><div class="panel"><div class="shophead"><h2>アイテムショップ</h2><button id="shopClose">閉じる</button></div><p id="shopInfo"></p><p id="shopGuardInfo" role="status"></p><div id="shopItems"></div><p class="caption">ショップを開くと鬼から最大8秒保護（30秒ごとに1回、閉じる・移動・購入・クイズ開始で解除）。凍結や他の参加者の妨害は防ぎません。購入するとすぐ発動。スロー・煙・氷は6m以内の最も近い保護されていない相手。バリアは照準を合わせた空き地。ブロック撤去は右クリック / Q（20枚）。</p></div></div><div id="helpPanel" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle"><div class="help-card"><div class="help-head"><h2 id="helpTitle">アイテム・操作ガイド</h2><button id="helpClose">閉じる（H / Esc）</button></div><p>ゲーム時間と探索時間は進み続けます。ガイド中も鬼・妨害の対象です。Tで自分からクイズへ（全モード）。</p><h3>探索・拾うアイテム</h3><ul><li>金10・銀5・銅1。近づくと自動取得。場のコインが0になると100枚復活。</li><li>宝箱・宝石・金鉱：近づく／地面を掘ると追加コイン。探索報酬には上限があります。</li><li>凍結アイテム：拾ってX／凍結ボタン。他の探索者を最大5秒凍結（30秒再使用制限）。1個まで保持。</li><li>白いボール：拾ってG／投げるボタン。近くの鬼を攻撃（12m以内・最大3個保持、3回命中で撃退）。</li><li>橙のトランポリン：乗ると進行方向へ約60ブロック。空中で視点を変えて方向調整。紫のポータル：乗ると相互移動。</li></ul><h3>ショップ（F／ショップボタン）</h3><p>コインを支払うと即時に発動。教員設定で無効にできます。凍結・ボールは教員設定で無効になる場合があります。ショップの鬼保護は最大8秒、30秒ごとに1回。閉じる・移動・購入・クイズ開始で解除。</p><ul id="helpShopList"></ul><p>スロー・スモーク・アイスは6m以内の最も近い保護されていない相手。妨害は教員が許可した時のみ。バリアは照準を共有空き地へ、リペアは撤去された自分のブロックの近くで使用。</p></div></div><div id="readyTest" hidden role="dialog" aria-labelledby="readyTitle"><div class="readyCard"><p>EXPLORATION COMPLETE</p><h2 id="readyTitle">Tを押してテストを受けてください</h2><button id="beginTest" class="primary">▶ テストを開始（T）</button><small>探索終了 · 解答時間はテスト開始後に計測されます</small></div></div>
+<div id="shopPanel" hidden role="dialog" aria-label="アイテムショップ"><div class="panel"><div class="shophead"><h2>アイテムショップ</h2><button id="shopClose">閉じる</button></div><p id="shopInfo"></p><p id="shopGuardInfo" role="status"></p><div id="shopItems"></div><p class="caption">ショップを開くと鬼から最大8秒保護（30秒ごとに1回、閉じる・移動・購入・クイズ開始で解除）。凍結や他の参加者の妨害は防ぎません。購入するとすぐ発動。スロー・煙・氷は6m以内の最も近い保護されていない相手。バリアは照準を合わせた空き地。ブロック撤去は右クリック / Q（20枚）。</p></div></div><div id="helpPanel" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle"><div class="help-card"><div class="help-head"><h2 id="helpTitle">アイテム・操作ガイド</h2><button id="helpClose">閉じる（H / Esc）</button></div><p>ゲーム時間と探索時間は進み続けます。ガイド中も鬼・妨害の対象です。Tで自分からクイズへ（全モード）。</p><h3>画面の配置</h3><p>ミニマップは「✥」をドラッグして移動。左上の「✥ 配置」を押すと他のHUDも移動でき、完了を押すとハンドルを隠します。配置は端末に保存します。</p><button id="resetHudLayout" type="button">HUD位置を初期化</button><h3>探索・拾うアイテム</h3><ul><li>金10・銀5・銅1。近づくと自動取得。場のコインが0になると100枚復活。</li><li>宝箱・宝石・金鉱：近づく／地面を掘ると追加コイン。探索報酬には上限があります。</li><li>凍結アイテム：拾ってX／凍結ボタン。他の探索者を最大5秒凍結（30秒再使用制限）。1個まで保持。</li><li>白いボール：拾ってG／投げるボタン。近くの鬼を攻撃（12m以内・最大3個保持、3回命中で撃退）。</li><li>橙のトランポリン：乗ると進行方向へ約60ブロック。空中で視点を変えて方向調整。紫のポータル：乗ると相互移動。</li></ul><h3>ショップ（F／ショップボタン）</h3><p>コインを支払うと即時に発動。教員設定で無効にできます。凍結・ボールは教員設定で無効になる場合があります。ショップの鬼保護は最大8秒、30秒ごとに1回。閉じる・移動・購入・クイズ開始で解除。</p><ul id="helpShopList"></ul><p>スロー・スモーク・アイスは6m以内の最も近い保護されていない相手。妨害は教員が許可した時のみ。バリアは照準を共有空き地へ、リペアは撤去された自分のブロックの近くで使用。</p></div></div><div id="readyTest" hidden role="dialog" aria-labelledby="readyTitle"><div class="readyCard"><p>EXPLORATION COMPLETE</p><h2 id="readyTitle">Tを押してテストを受けてください</h2><button id="beginTest" class="primary">▶ テストを開始（T）</button><small>探索終了 · 解答時間はテスト開始後に計測されます</small></div></div>
 <div id="mapwrap" class="glass"><canvas id="minimap" width="180" height="180"></canvas><small id="plotKey">水色：自分の土地　青灰：共有建築帯<br>黄矢印：自分　白：仲間　橙：ジャンプ台</small><small id="landGuide" aria-live="off">土地は大会開始時に割り当て</small><div id="exploreMeter" class="glass" hidden><div id="exploreLabel"><span>自分の探索時間</span><b id="exploreSeconds">60秒 / 60秒</b></div><div class="track" id="exploreProgress" role="progressbar" aria-label="残り探索時間" aria-valuemin="0" aria-valuemax="60" aria-valuenow="60"><div id="exploreFill"></div></div></div><div id="eventHud" class="glass" hidden></div></div><div id="leader" class="glass"><h4>🏆 LEADERBOARD <small id="rankCaption">総合得点</small></h4><div id="ranks"></div></div><div id="hint" class="glass">WASD：歩く　SPACE：ジャンプ　マウスドラッグ：視点<br>E：設置　Q：撤去・掘削（相手は20コイン）　1/2/3：素材　視点固定：ESCで解除</div>
 <div id="hotbar" class="glass"><button data-m="wood" class="selected"><i></i><span>1 木材<br>1 coin</span></button><button data-m="stone"><i></i><span>2 石材<br>2 coins</span></button><button data-m="gem"><i></i><span>3 宝石<br>3 coins</span></button></div>
 <div id="touch"><div id="stick" aria-label="移動スティック" role="group"><span class="stick-n">▲</span><span class="stick-w">◀</span><span class="stick-e">▶</span><span class="stick-s">▼</span><span id="stickKnob"></span></div><div class="rightcontrols"><div class="build-buttons"><button id="touchJump" aria-label="ジャンプ">↑<br>ジャンプ</button><button id="touchCrouch" aria-label="しゃがむ（押している間）" aria-pressed="false">↓<br>しゃがむ</button></div><div class="build-buttons"><button id="touchBuild">＋<br>設置</button><button id="touchBreak">−<br>撤去</button></div></div><div id="mobileHint">画面をドラッグして視点移動</div></div>
-<div id="start"><div class="panel"><h1>答えて、<br>世界をつくる。</h1><p><strong>一般公開デモ</strong>：実名・学校名・出席番号・実際の学習記録を使用しないでください。個人練習はネットワークの同期不要です。<a href="privacy.html?v=31" style="color:#e3f9ba">利用案内・プライバシー</a></p><details class="rules"><summary>ルール</summary><p>共有コイン100枚、宝箱、鉱脈、ジャンプ台、ポータル、ショップで競争！ ジャンプで台の上のコインも獲得。クイズの正解は30コイン、4択だけ速答ボーナス最大5コイン。妨害を有効にした場合、相手の建築物は20コインで撤去できます。地面も6層掘れます。山・森・ショッピングセンター・お城・橋を改築できます。オレンジの12箇所のトランポリンは進行方向へ約60ブロック飛び、空中でも視点操作で方向を変えられます。160×160の世界。中央エリアと建造物の入口にコインが集まり、仲間と出会いやすくなっています。建物の内部も改築できます。落下したら安全な地面の上空から復帰します。</p></details><div class="keys"><span><b>WASD / 方向キー</b>前後左右に移動</span><span><b>マウスを押してドラッグ / タッチドラッグ</b>視点移動（視点固定ボタンで360°・飛行中はマウス移動で操舵）</span><span><b>Space</b>ジャンプ</span><span><b>C（押している間）</b>しゃがむ／タッチは↓ボタン</span><span><b>左クリック / 右クリック</b>ブロック設置・撤去・掘削</span></div><label class="mode-choice">操作方式 <select id="controlMode"><option value="auto" selected>自動（スマホはタッチ）</option><option value="touch">タッチ操作</option><option value="keyboard">キーボード・マウス</option></select></label><div class="actions"><button id="lobbyAudio" type="button">🔊 音量設定</button><button id="lobbyHelp" type="button">？ アイテムガイド</button><button class="primary" id="play">▶ 個人練習</button><a href="arena-host.html?v=31" style="color:#e3f9ba;align-self:center">教員用ルーム作成</a></div><form id="joinForm"><label>ニックネーム（英数字の仮名）<input id="nick3d" maxlength="18" autocomplete="off" autocapitalize="off" spellcheck="false" pattern="[A-Za-z][A-Za-z0-9]{0,17}" required placeholder="BlueFox"></label><label>12桁のルームコード<input id="room3d" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" pattern="[A-Z2-9]{12}" required placeholder="半角英数字12桁"></label><button class="primary" id="join3d">デモルームの3D世界に参加</button><section id="lobbyRoster" hidden aria-label="現在ログインした参加者"><h3>現在ログインした人数：<strong id="lobbyRosterCount">—</strong>人</h3><div id="lobbyRosterNames" aria-live="polite"></div><p id="lobbyRosterNote">参加者一覧を同期中…</p></section><div id="joinStatus" aria-live="polite"></div></form><p id="error" role="alert"></p></div></div>
+<div id="start"><div class="panel"><h1>答えて、<br>世界をつくる。</h1><p><strong>一般公開デモ</strong>：実名・学校名・出席番号・実際の学習記録を使用しないでください。個人練習はネットワークの同期不要です。<a href="privacy.html?v=31" style="color:#e3f9ba">利用案内・プライバシー</a></p><details class="rules"><summary>ルール</summary><p>共有コイン100枚、宝箱、鉱脈、ジャンプ台、ポータル、ショップで競争！ ジャンプで台の上のコインも獲得。クイズの正解は30コイン、4択だけ速答ボーナス最大5コイン。妨害を有効にした場合、相手の建築物は20コインで撤去できます。地面も6層掘れます。山・森・ショッピングセンター・お城・橋を改築できます。オレンジの12箇所のトランポリンは進行方向へ約60ブロック飛び、空中でも視点操作で方向を変えられます。160×160の世界。中央エリアと建造物の入口にコインが集まり、仲間と出会いやすくなっています。建物の内部も改築できます。落下したら安全な地面の上空から復帰します。</p></details><div class="keys"><span><b>WASD / 方向キー</b>前後左右に移動</span><span><b>マウスを押してドラッグ / タッチドラッグ</b>視点移動（視点固定ボタンで360°・飛行中はマウス移動で操舵）</span><span><b>Space</b>ジャンプ</span><span><b>C（押している間）</b>しゃがむ／タッチは↓ボタン</span><span><b>左クリック / 右クリック</b>ブロック設置・撤去・掘削</span></div><label class="mode-choice">操作方式 <select id="controlMode"><option value="auto" selected>自動（スマホはタッチ）</option><option value="touch">タッチ操作</option><option value="keyboard">キーボード・マウス</option></select></label><div class="actions"><button id="lobbyAudio" type="button">🔊 音量設定</button><button id="lobbyHelp" type="button">？ アイテムガイド</button><button class="primary" id="play">▶ 個人練習</button><a href="arena-host.html?v=31hud" style="color:#e3f9ba;align-self:center">教員用ルーム作成</a></div><form id="joinForm"><label>ニックネーム（英数字の仮名）<input id="nick3d" maxlength="18" autocomplete="off" autocapitalize="off" spellcheck="false" pattern="[A-Za-z][A-Za-z0-9]{0,17}" required placeholder="BlueFox"></label><label>12桁のルームコード<input id="room3d" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" pattern="[A-Z2-9]{12}" required placeholder="半角英数字12桁"></label><button class="primary" id="join3d">デモルームの3D世界に参加</button><section id="lobbyRoster" hidden aria-label="現在ログインした参加者"><h3>現在ログインした人数：<strong id="lobbyRosterCount">—</strong>人</h3><div id="lobbyRosterNames" aria-live="polite"></div><p id="lobbyRosterNote">参加者一覧を同期中…</p></section><div id="joinStatus" aria-live="polite"></div></form><p id="error" role="alert"></p></div></div>
 <div id="quiz" hidden><div class="panel"><div class="quiztop"><span id="qtitle">QUESTION</span><span id="qtime">15秒</span><button id="quizAudio" type="button" title="音量設定">🔊</button></div><div id="qbar"><div></div></div><h2 id="question"></h2><div id="choices"></div><form id="typed" hidden><input id="entry" placeholder="答えを入力" maxlength="100" autocomplete="off"><button class="primary">回答</button></form><p id="message" aria-live="polite"></p><div class="actions"><button id="backToWorld" disabled class="primary">次の問題へ</button><button id="leaveWorld" hidden disabled>世界に戻る</button></div></div></div>
 <div id="end" hidden><div class="panel"><h2>GAME COMPLETE</h2><p id="final"></p><button id="again" class="primary">もう一度遊ぶ</button></div></div>
+<script>
+/* 探索HUDの配置は各端末にだけ保存する。ルームの状態・成績・他人の画面は変更しない。
+   専用の移動ハンドルを使い、視点移動・建築・スティックの入力と分離する。 */
+(()=>{
+'use strict';
+const rootKey='vocabcraft.hud.layout.v1:'+location.pathname;
+const specs=[
+ ['brand','#brand','タイトル'],['stats','#stats','残り時間・コイン'],
+ ['actions','#hud .hud-actions','操作ボタン'],['map','#mapwrap','ミニマップ・探索時間'],
+ ['leader','#leader','順位表'],['hotbar','#hotbar','建築素材'],
+ ['hint','#hint','操作ヒント'],['stick','#stick','移動スティック'],
+ ['touchActions','#touch .rightcontrols','タッチ操作ボタン']
+];
+const panels=new Map(); let activeDrag=null, resizeFrame=0, profile='';
+const orientation=()=>innerWidth>=innerHeight?'landscape':'portrait';
+const modeKey=()=>orientation()+':'+(document.body.classList.contains('touch-layout')?'touch':'keyboard');
+const saved=()=>{try{const v=JSON.parse(localStorage.getItem(rootKey)||'{}');return v&&typeof v==='object'?v:{}}catch{return {}}};
+function write(data){try{localStorage.setItem(rootKey,JSON.stringify(data))}catch{/* プライベートモード等では保存できなくても操作は継続する。 */}}
+const clamp=(v,lo,hi)=>Math.min(Math.max(v,lo),Math.max(lo,hi));
+function clearPosition(panel){
+ if(panel.classList.contains('hud-moved'))panel.classList.remove('hud-moved');for(const name of ['--hud-x','--hud-y','--hud-width'])panel.style.removeProperty(name);
+}
+function limits(rect){return{minX:8,minY:20,maxX:Math.max(8,innerWidth-8-rect.width),maxY:Math.max(20,innerHeight-20-rect.height)}}
+function place(panel,x,y,width){
+ if(!panel.classList.contains('hud-moved'))panel.classList.add('hud-moved');
+ panel.style.setProperty('--hud-width',Math.min(width,Math.max(1,innerWidth-16))+'px');
+ const rect=panel.getBoundingClientRect(),l=limits(rect);
+ panel.style.setProperty('--hud-x',clamp(x,l.minX,l.maxX)+'px');
+ panel.style.setProperty('--hud-y',clamp(y,l.minY,l.maxY)+'px');
+}
+function remember(id,panel){const r=panel.getBoundingClientRect(),l=limits(r),all=saved(),k=modeKey();
+ all[k]??={};all[k][id]={x:(r.left-l.minX)/Math.max(1,l.maxX-l.minX),y:(r.top-l.minY)/Math.max(1,l.maxY-l.minY),width:r.width};
+ write(all);
+}
+function restore(reset=false){
+ if(activeDrag)return;
+ const k=modeKey(),changed=k!==profile;profile=k;const positions=saved()[k]||{};
+ for(const [id,p] of panels){
+  if(changed||reset)clearPosition(p);
+  const entry=positions[id];if(!entry||!p.getClientRects().length)continue;
+  if(![entry.x,entry.y,entry.width].every(Number.isFinite))continue;
+  const natural=p.getBoundingClientRect();if(natural.width<1||natural.height<1)continue;
+  const width=clamp(entry.width,Math.min(natural.width,20),innerWidth-16);
+  if(!p.classList.contains('hud-moved'))p.classList.add('hud-moved');p.style.setProperty('--hud-width',width+'px');
+  const l=limits(p.getBoundingClientRect());
+  place(p,l.minX+clamp(entry.x,0,1)*(l.maxX-l.minX),l.minY+clamp(entry.y,0,1)*(l.maxY-l.minY),width);
+ }
+}
+function resetAll(){activeDrag=null;for(const [,p] of panels)clearPosition(p);write({});}
+function endDrag(e){
+ const d=activeDrag;if(!d||e.pointerId!==d.pointerId)return;
+ d.grip.classList.remove('hud-dragging');activeDrag=null;remember(d.id,d.panel);
+ if(d.grip.hasPointerCapture?.(e.pointerId))d.grip.releasePointerCapture(e.pointerId);
+}
+for(const [id,selector,label] of specs){
+ const panel=document.querySelector(selector);if(!panel)continue;panels.set(id,panel);
+ const grip=document.createElement('button');grip.type='button';grip.className='hud-grip';
+ grip.textContent='✥';grip.title=label+'：ドラッグして移動（矢印キーでも移動可）';grip.setAttribute('aria-label',grip.title);
+ panel.appendChild(grip);
+ grip.addEventListener('pointerdown',e=>{
+  if(e.button!==0||activeDrag)return;e.preventDefault();e.stopPropagation();
+  const r=panel.getBoundingClientRect();activeDrag={id,panel,grip,pointerId:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top,width:r.width};
+  grip.classList.add('hud-dragging');grip.setPointerCapture(e.pointerId);
+ });
+ grip.addEventListener('pointermove',e=>{const d=activeDrag;if(!d||d.pointerId!==e.pointerId)return;e.preventDefault();e.stopPropagation();place(panel,e.clientX-d.dx,e.clientY-d.dy,d.width)});
+ for(const ev of ['pointerup','pointercancel','lostpointercapture'])grip.addEventListener(ev,e=>{e.stopPropagation();endDrag(e)});
+ grip.addEventListener('click',e=>{e.preventDefault();e.stopPropagation()});
+ grip.addEventListener('keydown',e=>{
+  const dir={ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowRight:[1,0],ArrowDown:[0,1]}[e.key];
+  if(e.key==='Home'){e.preventDefault();e.stopPropagation();const all=saved();if(all[modeKey()])delete all[modeKey()][id];write(all);clearPosition(panel);return}
+  if(!dir)return;e.preventDefault();e.stopPropagation();const r=panel.getBoundingClientRect();place(panel,r.left+dir[0]*(e.shiftKey?30:10),r.top+dir[1]*(e.shiftKey?30:10),r.width);remember(id,panel);
+ });
+}
+// 配置中だけその他のハンドルを出す。通常はマップをすぐ動かせる。
+const layoutToggle=document.createElement('button');layoutToggle.type='button';layoutToggle.id='hudLayoutToggle';
+layoutToggle.textContent='✥ 配置';layoutToggle.title='HUD配置を変更する';layoutToggle.setAttribute('aria-label','HUD配置の編集を切り替える');
+layoutToggle.setAttribute('aria-pressed','false');document.getElementById('brand')?.appendChild(layoutToggle);
+layoutToggle.addEventListener('click',()=>{const yes=document.body.classList.toggle('hud-layout-mode');layoutToggle.setAttribute('aria-pressed',String(yes));layoutToggle.textContent=yes?'✓ 完了':'✥ 配置';});
+const reset=document.getElementById('resetHudLayout');if(reset)reset.addEventListener('click',resetAll);
+const schedule=()=>{if(resizeFrame)cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;restore()})};
+addEventListener('resize',schedule);new MutationObserver(schedule).observe(document.body,{attributes:true,attributeFilter:['class']});
+/* スマホの順位表は表示切替後に保存した位置を復元する。 */
+const leader=document.getElementById('leader');if(leader)new MutationObserver(schedule).observe(leader,{attributes:true,attributeFilter:['class','hidden']});
+requestAnimationFrame(()=>restore(true));
+})();
+
+</script>
 <script type="module">
 import {explorationRemaining,parseArenaCSV,initialGame,stepClock,applyAction,sortedPlayers,rankingValue,buildBonus,COIN_VALUE,MATERIAL_COST,REMOVE_COST,platforms,fixed,blockKey,bounds,EXPLORE_MS,stickVector,GROUND_DEPTH,FALL_LIMIT,MIN_POSITION_Y,terrainSolid,terrainBounds,safeRespawn,SHOP,PADS,FIELD_CAP,active,mineKind,lootPosition,canBuild,worldSolid,worldTerrainSolid,availablePads,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,baseLandmark,riverCell,worldArea,TRAMPOLINES} from './arena-core.mjs?v=31';
 import {RULES,duelFor,duelActive,activeMonsters,shopGuardActive} from './arena-encounters.mjs?v=31';
