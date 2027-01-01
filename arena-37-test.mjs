@@ -60,5 +60,5 @@ ok(html.includes('body.touch-layout #mapwrap #landGuide{display:block')&&html.in
 ok(html.includes('正解で30コイン。入力の速さより正確さを重視！')&&html.includes('正解で30コイン＋速答ボーナス最大5！'),'reward display type dependent');
 ok(html.includes('id="shopGuardInfo"')&&html.includes('shop:guard-close')&&html.includes('shop:guard-open'),'shop hint/state/request UX');
 ok(host.includes('id="resultSaveNotice"')&&js.includes('beforeunload')&&js.includes('成績CSVをまだ保存していません'),'CSV end/save/remove warning');
-ok(html.includes('Arena 3.7.17')&&html.includes('arena-core.mjs?v=31')&&host.includes('arena-host.mjs?v=31'),'v3.7 cache tags');
+ok(html.includes('Arena 3.7.18')&&html.includes('arena-core.mjs?v=31')&&html.includes('arena-camera.mjs?v=32')&&host.includes('arena-host.mjs?v=32camera'),'v3.7 cache tags');
 console.log(n+' v3.7 assertions passed (plot, reward, authority shop guard, guidance, CSV prompt).');
