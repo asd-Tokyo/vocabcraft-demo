@@ -41,6 +41,9 @@ export class ArenaAudio {
    if(kind==='catch'){this.tone(680,.45,.21,0,'triangle',104);this.tone(280,1.05,.10,.40,'triangle',110);return;}
    if(kind==='land'||kind==='build'||kind==='dig'){this.tone(kind==='build'?128:kind==='dig'?180:125,.16,.16,0,'triangle',66);return;}
    if(kind==='jump'){this.tone(180,.35,.13,0,'triangle',780);return;}
+   // A short water impact: falling pitch plus decaying filtered noise. No external sound.
+   if(kind==='splash'){const c=this.ctx,n=Math.floor(c.sampleRate*.42),buf=c.createBuffer(1,n,c.sampleRate),v=buf.getChannelData(0);for(let i=0;i<n;i++)v[i]=(Math.random()*2-1)*Math.pow(1-i/n,2);const src=c.createBufferSource(),filter=c.createBiquadFilter(),gain=c.createGain();src.buffer=buf;filter.type='lowpass';filter.frequency.setValueAtTime(1900,c.currentTime);filter.frequency.exponentialRampToValueAtTime(450,c.currentTime+.4);gain.gain.value=.24;src.connect(filter);filter.connect(gain);gain.connect(this.fx);src.start();src.onended=()=>{src.disconnect();filter.disconnect();gain.disconnect()};this.tone(160,.27,.18,0,'triangle',50);return;}
+
   }catch{}
  }
 }

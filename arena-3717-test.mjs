@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import {initialGame,applyAction,GROUND_DEPTH,FALL_LIMIT,MIN_POSITION_Y,terrainBounds,worldTerrainSolid,worldSolid,blockKey,positionOk,safeRespawn,worldLimits} from './arena-core.mjs';
 import {stepTrampoline} from './arena-world.mjs';
 import {steerFlight} from './arena-flight.mjs';
+import {mapField,mapDefinition,mapWaterDepth} from './arena-map-select.mjs';
 let n=0;const ok=(v,m)=>{assert.ok(v,m);n++};
 const game=initialGame({a:{name:'TestA',joined:0},b:{name:'TestB',joined:1}},100000,{minutes:10,exploreMs:0,worldVersion:2,expansion:true,encounters:true}),s={},deck=[{type:'choice',question:'Q',options:['a','b','c','d'],answer:'1',seconds:20}];
 function act(y,at,foot,uid='a'){return applyAction(game,s,deck,uid,{op:'remove',seq:game.players[uid].ack+1,at,x:0,y,z:0,px:foot.x,py:foot.y,pz:foot.z},{...foot,at},at)}
@@ -22,7 +23,7 @@ const controls={right:0,forward:0,crouchId:null},net={game,world:{a:{}},uid:'a',
 const occupied=new Set(),button={hidden:true,setAttribute(){},classList:{toggle(){}}};let recovered=0,landed=0;
 const solid=(x,y,z)=>occupied.has([x,y,z].join(','))||worldSolid(game,x,y,z);
 const events={};
-const ctx=vm.createContext({state,controls,net,solid,worldLimits,FALL_LIMIT,MIN_POSITION_Y,steerFlight,stepTrampoline,$:()=>button,clamp:(v,l,h)=>Math.max(l,Math.min(h,v)),helpOpen:()=>false,audioPanelOpen:()=>false,encounterBlocked:()=>false,explorationOver:()=>false,active:()=>false,serverNow:()=>100000,performance:{now:()=>0},recoverFall:()=>{recovered++;Object.assign(state,recover,{flight:null,vy:0,crouched:false})},audio:{play(){landed++}},toast(){},document:{pointerLockElement:null},cv:{addEventListener:(k,fn)=>events[k]=fn},touchMode:()=>false,endDrag(){},console});
+const ctx=vm.createContext({state,controls,net,solid,worldLimits,mapField,mapDefinition,mapWaterDepth,FALL_LIMIT,MIN_POSITION_Y,steerFlight,stepTrampoline,$:()=>button,clamp:(v,l,h)=>Math.max(l,Math.min(h,v)),helpOpen:()=>false,audioPanelOpen:()=>false,encounterBlocked:()=>false,explorationOver:()=>false,active:()=>false,serverNow:()=>100000,performance:{now:()=>0},recoverFall:()=>{recovered++;Object.assign(state,recover,{flight:null,vy:0,crouched:false})},audio:{play(){landed++}},toast(){},document:{pointerLockElement:null},cv:{addEventListener:(k,fn)=>events[k]=fn},touchMode:()=>false,endDrag(){},console});
 const section=(a,b)=>{const i=html.indexOf(a),j=html.indexOf(b,i);assert(i>=0&&j>i);return html.slice(i,j)};
 vm.runInContext(section('const STANDING_HEIGHT=','const colors=')+section('function updateCrouch()','function lock()')+section("cv.addEventListener('pointermove'","cv.addEventListener('pointerdown'")+section('function pos(){','async function sendAction('),ctx);
 function exec(s){return vm.runInContext(s,ctx)}

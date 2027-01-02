@@ -1,0 +1,13 @@
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+const html=fs.readFileSync(new URL('./arena.html',import.meta.url),'utf8'),a=html.indexOf('const WATER_Y='),b=html.indexOf('function movement(',a);assert(a>=0&&b>a);
+const state={x:0,y:2,z:0,inWater:false,waterSplashLatched:false},el={hidden:true,classList:{add(){},remove(){}}},net={game:{mapId:'castle'}},sounds=[];
+const ctx=vm.createContext({state,net,$:()=>el,mapDefinition:g=>g,mapWaterDepth:(g,x,z)=>x===0?5:0,audio:{play:n=>sounds.push(n)},toast(){}});
+vm.runInContext(html.slice(a,b),ctx);
+const move=(x,y)=>{state.x=x;state.y=y;vm.runInContext('syncWater()',ctx)};
+move(0,2);move(0,-.5);assert.equal(sounds.length,1);assert(!el.hidden);
+for(let i=0;i<40;i++){move(0,.01);move(0,-.2)}assert.equal(sounds.length,1);
+move(1,0);assert(el.hidden);move(0,-1);assert.equal(sounds.length,2);
+move(0,2);move(0,-1);assert.equal(sounds.length,3);assert(!el.hidden);
+console.log('water splash occurs once per entry; surface bobbing suppressed; shore exit and new fall reset latch: PASS');

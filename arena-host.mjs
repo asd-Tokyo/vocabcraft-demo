@@ -1,5 +1,5 @@
-import {parseArenaCSV,initialGame,stepClock,applyAction,sortedPlayers,totalScore,buildBonus,escapeCSV,shuffle,MAX} from './arena-core.mjs?v=31';
-import {validNickname} from './arena-expansion.mjs?v=31';
+import {parseArenaCSV,initialGame,stepClock,applyAction,sortedPlayers,totalScore,buildBonus,escapeCSV,shuffle,MAX} from './arena-core.mjs?v=33maps';
+import {validNickname} from './arena-expansion.mjs?v=33maps';
 import {firebase,access,roomCode,grantTeacher,revokeTeacher} from './arena-network.mjs?v=31';
 const $=id=>document.getElementById(id),say=s=>$('msg').textContent=s;
 let f,r,code='',members={},positions={},requests={},game=null,sessions={},deck=[],source=[],subs=[],timer=null,busy=false,stopRequested=false,ticking=false,unlocked=false,resultSaved=false,deckError='',importTouched=false,defaultSource=[],membersLoaded=false,starting=false;
@@ -23,6 +23,7 @@ function startReason({unlocked,code,busy,game,members,source,deckError,membersLo
  return duplicateRoster(members);
 }
 function render(){
+ $('mapId').disabled=!!game||busy;if(game)$('mapId').value=game.mapId||'normal';
  const finished=game?.status==='finished';$('resultSaveNotice').hidden=!finished;$('resultSaveNotice').textContent=finished?(resultSaved?'成績CSVのダウンロードを開始しました。ファイルを確認してからルームを削除してください。':'大会終了：ルーム削除やタブを閉じる前に「成績CSV保存」を押してください。'):'';$('download').disabled=!game;$('download').classList.toggle('saveRecommended',finished&&!resultSaved);
  $('count').textContent=Object.keys(members).length;const canEject=unlocked&&!!code&&!game&&!busy&&membersLoaded;
  $('rosterHint').textContent=game?'大会開始後は参加者の退出操作はできません。':'大会開始前はログイン名をクリックして退出させられます。正しい名前で再参加できます。';
@@ -40,7 +41,7 @@ async function create(){
  if(!unlocked)throw Error('教員パスワードが必要です');await ready;f=await firebase();const candidate=roomCode(),candidateRef=access(f,candidate),now=f.now();try{await candidateRef.set('meta',{owner:f.uid,created:now,expires:now+7200000,open:true})}catch(e){if(String(e.message).toLowerCase().includes('permission')){unlocked=false;showLocked('認証の有効期限が切れました。再入力してください。');}throw e}code=candidate;r=candidateRef;
  // Demo rooms end if the host disconnects; erase their transient learning records.
  try{await f.d.onDisconnect(r.ref('')).remove()}catch(err){await r.remove('');code='';r=null;throw Error('データ削除の準備ができなかったためルームを終了しました。')}
- $('room').hidden=false;$('code').textContent=code;$('studentLink').href='arena.html?v=32camera&room='+code;$('create').disabled=true;
+ $('room').hidden=false;$('code').textContent=code;$('studentLink').href='arena.html?v=33maps&room='+code;$('create').disabled=true;
  membersLoaded=false;watch('members',v=>{members=v||{};membersLoaded=true;render();publishLobbyRoster()});watch('positions',updatePositions);watch('requests',v=>requests=v||{});say('ルームを作成しました。');timer=setInterval(tick,150);
 }
 async function ejectMember(uid,expected){
@@ -67,7 +68,7 @@ async function start(){
  starting=true;try{const existing=await r.get('game');if(existing){const stored=await r.get('private/deck');if(Array.isArray(stored)&&stored.length)deck=stored;game=existing;sessions=await r.get('sessions')||{};members=m;resultSaved=false;say('大会の開始状態を同期しました。');render();return}await r.update({'meta/open':false});
  m=await r.get('members')||{};if(!Object.keys(m).length||Object.keys(m).length>MAX)throw Error('参加人数は1〜40人です。');
  if(Object.values(m).some(v=>!validNickname(v.name)))throw Error('ニックネーム形式を確認してください。');const latestDuplicate=duplicateRoster(m);if(latestDuplicate)throw Error(latestDuplicate);
- deck=shuffle(source);const next=initialGame(m,f.now(),{minutes,effectsEnabled:$('effectsEnabled').value==='on',bgmEnabled:$('bgmEnabled').value==='on',batchSize:Number($('batch').value),exploreMs:seconds*1000,manualReturn:$('returnMode').value==='manual',quizStartMode:$('quizStartMode').value,rankMode:$('rankMode').value,expansion:true,worldVersion:2,encounters:true,freezeEnabled:$('freezeEnabled').value==='on',monsterEnabled:$('monsterEnabled').value==='on',monsterInterval:Number($('monsterInterval').value)*1000,blueCount,redCount,duelEnabled:$('duelEnabled').value==='on',shopEnabled:$('shopEnabled').value==='on',eventsEnabled:$('eventsEnabled').value==='on',sabotage:$('sabotage').value==='on'});
+ deck=shuffle(source);const next=initialGame(m,f.now(),{minutes,effectsEnabled:$('effectsEnabled').value==='on',bgmEnabled:$('bgmEnabled').value==='on',batchSize:Number($('batch').value),exploreMs:seconds*1000,manualReturn:$('returnMode').value==='manual',quizStartMode:$('quizStartMode').value,rankMode:$('rankMode').value,expansion:true,worldVersion:2,mapId:$('mapId').value||'normal',encounters:true,freezeEnabled:$('freezeEnabled').value==='on',monsterEnabled:$('monsterEnabled').value==='on',monsterInterval:Number($('monsterInterval').value)*1000,blueCount,redCount,duelEnabled:$('duelEnabled').value==='on',shopEnabled:$('shopEnabled').value==='on',eventsEnabled:$('eventsEnabled').value==='on',sabotage:$('sabotage').value==='on'});
  await r.update({'meta/open':false,game:next,'private/deck':deck,lobbyRoster:null});game=next;members=m;sessions={};resultSaved=false;stopRequested=false;say('大会開始！');render()
  }catch(e){try{const remote=await r.get('game');if(remote){const stored=await r.get('private/deck');if(Array.isArray(stored)&&stored.length)deck=stored;game=remote;members=m;sessions=await r.get('sessions')||{};resultSaved=false;say('大会の開始状態を同期しました。');render();return}await r.update({'meta/open':true})}catch(syncError){throw Error('開始状態を確認できません。通信状態を確認してから再試行してください：'+syncError.message)}throw e}finally{starting=false;if(!game)publishLobbyRoster()}
 }

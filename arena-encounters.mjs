@@ -1,3 +1,4 @@
+import {mapExtraSpots} from './arena-map-select.mjs?v=33maps';
 import {flightActive,KNOCKBACK_MS} from './arena-motion.mjs?v=31';
 // Arena 3.7 — host-authoritative encounter events. No additional Firebase paths
 // or client-writable game state. Existing pick/answer request channels are reused.
@@ -34,8 +35,8 @@ function spawnItems(g,e,now,walkable){
  if(e.freezeEnabled&&!existing.some(i=>i.kind==='freeze'))types.push('freeze');
  if(e.monsterEnabled)for(let i=existing.filter(v=>v.kind==='ball').length;i<Math.min(14,6+2*((e.blueCount||0)+(e.redCount||0)));i++)types.push('ball');
  let used=new Set(existing.map(i=>Math.floor(i.x)+','+Math.floor(i.z)));
- const start=Math.floor(now/1000)%SPOTS.length;
- for(const kind of types){for(let i=0;i<SPOTS.length;i++){const [x,z]=SPOTS[(start+i)%SPOTS.length],k=x+','+z;if(used.has(k)||!walkable(g,x,z))continue;used.add(k);e.serial++;items['i'+e.serial]={x:x+.5,y:.82,z:z+.5,kind,until:now+45000};break}}
+ const spots=mapExtraSpots(g)?.points||SPOTS,start=Math.floor(now/1000)%spots.length;
+ for(const kind of types){for(let i=0;i<spots.length;i++){const [x,z]=spots[(start+i)%spots.length],k=x+','+z;if(used.has(k)||!walkable(g,x,z))continue;used.add(k);e.serial++;items['i'+e.serial]={x:x+.5,y:.82,z:z+.5,kind,until:now+45000};break}}
  e.nextItemAt=now+12000;
 }
 function spawnMonster(g,s,e,now,positions,walkable,random=Math.random){

@@ -1,3 +1,4 @@
+import {mapDefinition,mapBlock,mapWaterDepth} from './arena-map-select.mjs?v=33maps';
 // Arena 3.1 – deterministic, editable public landmarks. Only removal tombstones
 // and player-added blocks are transmitted; the stock map is generated locally.
 export const WORLD_VERSION=2;
@@ -48,9 +49,9 @@ for(let x=-5;x<=5;x++)for(const z of [21,23])put(x,1,z,'rail','bridge');
 export const LANDMARK_BLOCKS=Object.freeze([...blocks.values()]);
 export const isLargeWorld=g=>g?.worldVersion===2;
 export const isNewWorld=g=>g?.worldVersion===1||isLargeWorld(g);
-export const riverCell=(x,z,g)=>isLargeWorld(g)?Math.abs(x-riverCenter(z))<=13:x>=-5&&x<=5&&z>=18&&z<=23&&!platformCell(x,z);
+export const riverCell=(x,z,g)=>mapDefinition(g)?mapWaterDepth(g,x,z)>0:isLargeWorld(g)?Math.abs(x-riverCenter(z))<=13:x>=-5&&x<=5&&z>=18&&z<=23&&!platformCell(x,z);
 export const worldArea=(x,z,g)=>landmarks(g).find(a=>x>=a.xmin&&x<=a.xmax&&z>=a.zmin&&z<=a.zmax)||null;
-export const baseLandmark=(g,x,y,z)=>isNewWorld(g)&&!g.holes?.[key(x,y,z)]?(isLargeWorld(g)?largeBlocks:blocks).get(key(x,y,z)):undefined;
+export const baseLandmark=(g,x,y,z)=>isNewWorld(g)&&!g.holes?.[key(x,y,z)]?(mapDefinition(g)?mapBlock(g,x,y,z):(isLargeWorld(g)?largeBlocks:blocks).get(key(x,y,z))):undefined;
 export const TRAMPOLINE_RANGE=60,TRAMPOLINE_GRAVITY=15,TRAMPOLINE_APEX=18;
 export const TRAMPOLINES=Object.freeze([
  {id:'trampoline0',x:-20.5,y:0,z:-15.5,kind:'trampoline',dx:1,dz:0},
@@ -76,7 +77,7 @@ export const LANDMARKS_V2=Object.freeze([
  {id:'bridge',label:'北大橋',short:'N. BRIDGE',xmin:30,xmax:66,zmin:-28,zmax:-22,color:'#b9874d'},
  {id:'bridge',label:'南大橋',short:'S. BRIDGE',xmin:30,xmax:66,zmin:22,zmax:28,color:'#b9874d'}
 ]);
-export const landmarks=g=>isLargeWorld(g)?LANDMARKS_V2:g?.worldVersion===1?LANDMARKS:[];
+export const landmarks=g=>mapDefinition(g)?.landmarks|| (isLargeWorld(g)?LANDMARKS_V2:g?.worldVersion===1?LANDMARKS:[]);
 // Meandering broad river, 27 blocks wide, extending from the north to south boundary.
 export const riverCenter=z=>48+Math.round(3*Math.sin(z/19)+1.5*Math.sin(z/9));
 // Rounded grassy hill, 51×59 footprint and 24 blocks high. Radial terraces ascend
@@ -192,7 +193,7 @@ for(const cz of [-25,25]){
  }
 }
 export const LANDMARK_BLOCKS_V2=Object.freeze([...largeBlocks.values()]);
-export const landmarkBlocks=g=>isLargeWorld(g)?LANDMARK_BLOCKS_V2:g?.worldVersion===1?LANDMARK_BLOCKS:[];
+export const landmarkBlocks=g=>mapDefinition(g)?.blocks|| (isLargeWorld(g)?LANDMARK_BLOCKS_V2:g?.worldVersion===1?LANDMARK_BLOCKS:[]);
 export const TRAMPOLINES_V2=Object.freeze([...TRAMPOLINES,
  {id:'trampoline4',x:-26.5,y:0,z:-22.5,kind:'trampoline',dx:1,dz:0},
  {id:'trampoline5',x:30.5,y:0,z:-20.5,kind:'trampoline',dx:-1,dz:0},
@@ -203,7 +204,7 @@ export const TRAMPOLINES_V2=Object.freeze([...TRAMPOLINES,
  {id:'trampoline10',x:30.5,y:0,z:45.5,kind:'trampoline',dx:0,dz:-1},
  {id:'trampoline11',x:68.5,y:0,z:47.5,kind:'trampoline',dx:-1,dz:0}
 ]);
-export const trampolines=g=>isLargeWorld(g)?TRAMPOLINES_V2:g?.worldVersion===1?TRAMPOLINES:[];
+export const trampolines=g=>mapDefinition(g)?.trampolines|| (isLargeWorld(g)?TRAMPOLINES_V2:g?.worldVersion===1?TRAMPOLINES:[]);
 export function trampolineLaunch(p,seq,at,direction=null,legacy=false){
  const apex=legacy?5.6:TRAMPOLINE_APEX,range=legacy?20:TRAMPOLINE_RANGE;
  const vy=Math.sqrt(2*TRAMPOLINE_GRAVITY*apex),t=2*vy/TRAMPOLINE_GRAVITY,v=range/t;
