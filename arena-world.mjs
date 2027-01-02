@@ -1,4 +1,4 @@
-import {mapDefinition,mapBlock,mapWaterDepth} from './arena-map-select.mjs?v=33maps';
+import {mapDefinition,mapBlock,mapWaterDepth,mapBounds} from './arena-map-select.mjs?v=34akiba';
 // Arena 3.1 – deterministic, editable public landmarks. Only removal tombstones
 // and player-added blocks are transmitted; the stock map is generated locally.
 export const WORLD_VERSION=2;
@@ -61,7 +61,7 @@ export const TRAMPOLINES=Object.freeze([
 ]);
 export const trampolineCell=(g,x,z)=>trampolines(g).some(p=>Math.floor(p.x)===x&&Math.floor(p.z)===z);
 // Arena 3.2: 160×160 map. Landmark geometry remains deterministic and editable.
-export const worldLimits=g=>isLargeWorld(g)?{min:-80,max:79,maxY:48,maxPosY:50}:{min:-25,max:24,maxY:7,maxPosY:10};
+export const worldLimits=g=>mapBounds(g)|| (isLargeWorld(g)?{min:-80,max:79,maxY:48,maxPosY:50}:{min:-25,max:24,maxY:7,maxPosY:10});
 const largeBlocks=new Map();
 const C={...color,path:[.69,.56,.38],grassDark:[.29,.52,.20],grassLight:[.40,.66,.27],mallFloor:[.79,.71,.62],mallFloor2:[.55,.67,.73],window:[.29,.59,.74],stripe:[.91,.69,.24],shoppingRoof:[.27,.39,.60],pink:[.87,.34,.49],orange:[.90,.53,.25],mint:[.37,.73,.61],cerulean:[.30,.62,.80],castleFloor:[.53,.51,.48],stoneDark:[.37,.40,.45],bridgeStone:[.48,.53,.58],bridgeDeck:[.63,.50,.36]};
 const L=(x,y,z,material,area)=>{

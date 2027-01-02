@@ -1,9 +1,9 @@
-import {mapDefinition,mapPlot,mapExtraSpots,mapWaterDepth,mapCoinSpots,mapApproaches,validMapId,mapField,sameMap} from './arena-map-select.mjs?v=33maps';
+import {mapId,mapDefinition,mapPlot,mapExtraSpots,mapWaterDepth,mapCoinSpots,mapApproaches,validMapId,mapField,sameMap} from './arena-map-select.mjs?v=34akiba';
 import {chooseKnockback,flightActive} from './arena-motion.mjs?v=31';
-import {encountersInitial,tickEncounters,encounterAction,duelActive,duelFor,RULES,shopGuardActive,clearShopGuard} from './arena-encounters.mjs?v=33maps';
+import {encountersInitial,tickEncounters,encounterAction,duelActive,duelFor,RULES,shopGuardActive,clearShopGuard} from './arena-encounters.mjs?v=34akiba';
 import {parseCSV,csvRows,grade,normalize,shuffle,escapeCSV} from './engine.mjs?v=31';
-import {SHOP,PADS,FIELD_CAP,active,distance,mineKind,expansionInitial,spawnLoot,tickExpansion,fieldAward,resetField,awardQuiz,lootPosition} from './arena-expansion.mjs?v=33maps';
-import {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell,trampolineLaunch} from './arena-world.mjs?v=33maps';
+import {SHOP,PADS,FIELD_CAP,active,distance,mineKind,expansionInitial,spawnLoot,tickExpansion,fieldAward,resetField,awardQuiz,lootPosition} from './arena-expansion.mjs?v=34akiba';
+import {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell,trampolineLaunch} from './arena-world.mjs?v=34akiba';
 export {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell};
 export const availablePads=g=>isNewWorld(g)?[...(mapExtraSpots(g)?.pads||PADS),...trampolines(g)]:PADS;
 export {duelActive,duelFor};
@@ -55,27 +55,33 @@ export function safeRespawn(holes,blocks,x,z,game=null){
  const g=game||{holes,blocks},l=worldLimits(g);
  const ok=(xx,zz)=>worldTerrainSolid(g,xx,-1,zz)&&!trampolineCell(g,xx,zz)&&![0,1,2,3,4,5,6,7,8].some(y=>worldSolid(g,xx,y,zz))&&(xx===l.min||xx===l.max||zz===l.min||zz===l.max||[[1,0],[-1,0],[0,1],[0,-1]].every(([dx,dz])=>worldTerrainSolid(g,xx+dx,-1,zz+dz)));
  const xx=Math.max(l.min,Math.min(l.max,Math.floor(x))),zz=Math.max(l.min,Math.min(l.max,Math.floor(z)));
- for(let r=0;r<=l.max-l.min;r++){let best=null,dist=Infinity;for(let a=Math.max(l.min,xx-r);a<=Math.min(l.max,xx+r);a++)for(let b=Math.max(l.min,zz-r);b<=Math.min(l.max,zz+r);b++){if(Math.max(Math.abs(a-xx),Math.abs(b-zz))!==r||!ok(a,b))continue;const d=(a+.5-x)**2+(b+.5-z)**2;if(d<dist){dist=d;best={x:a+.5,y:6,z:b+.5}}}if(best)return best}
+ for(let r=0;r<=l.max-l.min;r++){let best=null,dist=Infinity;const low=Math.max(l.min,zz-r),high=Math.min(l.max,zz+r);const check=(a,b)=>{if(!ok(a,b))return;const d=(a+.5-x)**2+(b+.5-z)**2;if(d<dist){dist=d;best={x:a+.5,y:6,z:b+.5}}};for(let a=Math.max(l.min,xx-r);a<=Math.min(l.max,xx+r);a++){if(Math.abs(a-xx)===r){for(let b=low;b<=high;b++)check(a,b)}else{if(zz-r>=l.min)check(a,zz-r);if(r>0&&zz+r<=l.max)check(a,zz+r)}}if(best)return best}
  return {x:l.min+.5,y:6,z:l.min+.5};
 }
 export function spawnCoins(generation,blocks={},random=Math.random,holes={},game=null){
  // 15 on jump platforms, remaining coins distributed in the open or atop
  // one-block-high player structures. Exactly 20 gold / 30 silver / 50 copper.
- const g=game||{blocks,holes},alt=mapDefinition(g);
+ const g=game||{blocks,holes},alt=mapDefinition(g),hd=mapId(g)==='akibaHD';
  let slots=[],used=new Set();const slotKey=(x,y,z)=>alt?x+'_'+Math.floor(y)+'_'+z:x+'_'+z;const add=(x,y,z)=>{let k=slotKey(x,y,z);if(used.has(k))return false;used.add(k);slots.push({x,y,z});return true};
  // Supplied landmark/floor coins are only used if their support remains and room is clear.
  if(alt){
   const possible=mapCoinSpots(g).filter(c=>{const x=Math.floor(c.x),z=Math.floor(c.z),y=Math.floor(c.y);return worldSolid(g,x,y-1,z)&&!worldSolid(g,x,y,z)&&!worldSolid(g,x,y+1,z)&&!trampolineCell(g,x,z)});
   // Reserve one reachable reward at every distinct height before random scatter.
+  if(hd){const mall=landmarks(g).find(a=>a.id==='akiba-mall');if(mall)for(let y=0;y<=40;y+=5){const v=possible.filter(c=>Math.floor(c.y)===y&&c.x>=mall.xmin&&c.x<mall.xmax+1&&c.z>=mall.zmin&&c.z<mall.zmax+1);if(v.length){const c=v[Math.min(v.length-1,Math.floor(random()*v.length))];add(c.x,c.y,c.z)}}}
   const buckets=new Map();for(const c of possible){const y=Math.floor(c.y);if(!buckets.has(y))buckets.set(y,[]);buckets.get(y).push(c)}
-  for(const c of [...buckets.values()].map(b=>b[Math.min(b.length-1,Math.floor(random()*b.length))]))if(slots.length<42)add(c.x,c.y,c.z);
+  for(const c of [...buckets.values()].map(b=>b[Math.min(b.length-1,Math.floor(random()*b.length))]))if(slots.length<(hd?100:42))add(c.x,c.y,c.z);
+  if(hd){const areas=new Map();for(const c of possible){const a=worldArea(Math.floor(c.x),Math.floor(c.z),g);if(a){if(!areas.has(a.id))areas.set(a.id,[]);areas.get(a.id).push(c)}}for(const list of areas.values()){if(slots.length>=75)break;const c=list[Math.min(list.length-1,Math.floor(random()*list.length))];add(c.x,c.y,c.z)}}
   for(let i=possible.length-1;i>0;i--){const j=Math.min(i,Math.floor(random()*(i+1)));[possible[i],possible[j]]=[possible[j],possible[i]]}
-  for(const c of possible){if(slots.length>=42)break;add(c.x,c.y,c.z)}
+  for(const c of possible){if(slots.length>=(hd?100:42))break;add(c.x,c.y,c.z)}
  }
  for(let i=0;!alt&&i<20;i++){let p=platforms[i*2];if(!worldSolid(g,p.x,1,p.z)&&!worldSolid(g,p.x,2,p.z))add(p.x+.5,1.75,p.z+.5)}
  if(!alt&&isNewWorld(g)){let n=0;for(const b of landmarkBlocks(g)){if(n>=12)break;if((b.area==='mountain'||b.area==='bridge')&&baseLandmark(g,b.x,b.y,b.z)&&!worldSolid(g,b.x,b.y+1,b.z)&&!worldSolid(g,b.x,b.y+2,b.z)&&add(b.x+.5,b.y+1.75,b.z+.5))n++}}
  for(const b of Object.values(blocks))if(b.y===0&&!worldSolid(g,b.x,1,b.z)&&!worldSolid(g,b.x,2,b.z)&&slots.length<35)add(b.x+.5,1.75,b.z+.5);
- const pool=[],outer=[],l=worldLimits(g);for(let x=l.min+2;x<=l.max-1;x++)for(let z=l.min+2;z<=l.max-1;z++)if(!used.has(slotKey(x+.5,.82,z+.5))&&!worldSolid(g,x,0,z)&&!worldSolid(g,x,1,z)&&!trampolineCell(g,x,z)&&worldTerrainSolid(g,x,-1,z))(Math.abs(x)<25&&Math.abs(z)<25?pool:outer).push([x,z]);
+ const pool=[],outer=[],l=worldLimits(g);
+ const groundCoin=(x,z)=>x>=l.min+2&&x<=l.max-1&&z>=l.min+2&&z<=l.max-1&&!used.has(slotKey(x+.5,.82,z+.5))&&!worldSolid(g,x,0,z)&&!worldSolid(g,x,1,z)&&!trampolineCell(g,x,z)&&worldTerrainSolid(g,x,-1,z);
+ if(hd&&slots.length<100){const spots=[...mapApproaches(g),...(mapExtraSpots(g)?.points||[])];for(let i=0;i<2400&&spots.length&&slots.length<100;i++){const [cx,cz]=spots[i%spots.length],x=Math.floor(cx)+Math.floor(random()*21)-10,z=Math.floor(cz)+Math.floor(random()*21)-10;if(groundCoin(x,z))add(x+.5,.82,z+.5)}}
+ // Old maps maintain their former spawn distribution; HD avoids a city-wide scan in normal play. A rare last-resort scan handles renovation of nearly all candidate cells.
+ if(!hd||slots.length<100)for(let x=l.min+2;x<=l.max-1;x++)for(let z=l.min+2;z<=l.max-1;z++)if(!used.has(slotKey(x+.5,.82,z+.5))&&!worldSolid(g,x,0,z)&&!worldSolid(g,x,1,z)&&!trampolineCell(g,x,z)&&worldTerrainSolid(g,x,-1,z))(Math.abs(x)<25&&Math.abs(z)<25?pool:outer).push([x,z]);
  const mix=p=>{for(let i=p.length-1;i>0;i--){let j=Math.min(i,Math.floor(random()*(i+1)));[p[i],p[j]]=[p[j],p[i]]}};
  mix(pool);mix(outer);
  // Keep most coins within the shared town, and reserve small clusters beside
