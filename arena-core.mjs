@@ -1,3 +1,4 @@
+import {elevatorAction} from './arena-elevator.mjs?v=35texture';
 import {mapId,mapDefinition,mapPlot,mapExtraSpots,mapWaterDepth,mapCoinSpots,mapApproaches,validMapId,mapField,sameMap} from './arena-map-select.mjs?v=34akiba';
 import {chooseKnockback,flightActive} from './arena-motion.mjs?v=31';
 import {encountersInitial,tickEncounters,encounterAction,duelActive,duelFor,RULES,shopGuardActive,clearShopGuard} from './arena-encounters.mjs?v=34akiba';
@@ -106,7 +107,7 @@ export function initialGame(members,now,settings){
  if(settings.expansion)for(const [uid,p] of Object.entries(players))Object.assign(p,{uid,expanded:true,fieldRound:0,streak:0,batchCorrect:0,questionCount:0,reviewQueue:[],effects:{}});
  if(settings.mapId!=null&&!validMapId(settings.mapId))throw Error('不明なマップ');
  const mapSettings={...settings,...(settings.mapId&&settings.mapId!=='normal'?{worldVersion:WORLD_VERSION}:{})};
- const game={...(settings.expansion?expansionInitial(now,mapSettings):{}),...([1,WORLD_VERSION].includes(mapSettings.worldVersion)?{worldVersion:mapSettings.worldVersion}:{}),...mapField(mapSettings),effectsEnabled:settings.effectsEnabled!==false,bgmEnabled:settings.bgmEnabled!==false,status:'playing',start:now,end:now+minutes*60000,batchSize,exploreMs,manualReturn,quizStartMode,rankMode,players,coins:{},generation:0,terrainRevision:0,blocks:{},holes:{}};game.coins=spawnCoins(0,game.blocks,Math.random,game.holes,game);const encounter=encountersInitial(now,settings);if(encounter)game.encounter=encounter;return game
+ const game={...(settings.expansion?expansionInitial(now,mapSettings):{}),...([1,WORLD_VERSION].includes(mapSettings.worldVersion)?{worldVersion:mapSettings.worldVersion}:{}),...mapField(mapSettings),...(mapSettings.mapId==='akibaHD'?{liftEnabled:true}:{}),effectsEnabled:settings.effectsEnabled!==false,bgmEnabled:settings.bgmEnabled!==false,status:'playing',start:now,end:now+minutes*60000,batchSize,exploreMs,manualReturn,quizStartMode,rankMode,players,coins:{},generation:0,terrainRevision:0,blocks:{},holes:{}};game.coins=spawnCoins(0,game.blocks,Math.random,game.holes,game);const encounter=encountersInitial(now,settings);if(encounter)game.encounter=encounter;return game
 }
 const validId=s=>typeof s==='string'&&s.length>0&&s.length<=50;
 export function beginQuestion(game,uid,deck,at,step=1,previous=null){
@@ -198,6 +199,7 @@ export function applyAction(game,sessions,deck,uid,req,pos,now,random=Math.rando
  // is checked against the recent shared position and the claimed location.
  const rp={x:req.px,y:req.py,z:req.pz,crouched:pos?.crouched===true};if(!sameMap(game,req)||!sameMap(game,pos)||!positionOk(rp,game)||!positionOk(pos,game)||Math.abs(req.at-pos.at)>5000||Math.hypot(rp.x-pos.x,rp.y-pos.y,rp.z-pos.z)>2.5)return fail('位置の同期を待ってください');
  if(req.op==='pick'){
+  if(typeof req.id==='string'&&req.id.startsWith('lift:'))return fail(game.liftEnabled===true?elevatorAction(game,uid,req,rp,pos,now,positions,worldSolid):'教員画面を更新して新しい大会を開始してください');
   if(req.id==='shop:guard-open'){
    if(!game.shopEnabled||!game.encounter?.monsterEnabled)return fail('鬼からのショップ保護は無効です');
    if((p.shopGuard?.readyAt||0)>now)return fail('ショップ保護は再使用待ちです');
