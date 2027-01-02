@@ -1,6 +1,6 @@
 // 秋葉原HDの既存ブロック表面だけを装飾する。物理判定・地形・ネットワークには触れない。
 // 1枚のアトラスに素材と看板を詰め、WebGLのテクスチャ切替を増やさない。
-export const TILE=64, COLS=16, SIZE=TILE*COLS, PAD=2, INNER=TILE-PAD*2;
+export const TILE=64, COLS=16, SIZE=TILE*COLS, HEIGHT=SIZE*2, PAD=2, INNER=TILE-PAD*2;
 const materialTile={
  wall:1,concrete:1,silver:2,steel:2,dark:7,black:7,glass:5,glassLight:6,
  white:14,cream:12,navy:7,blue:2,mint:2,green:2,red:2,orange:2,yellow:2,purple:2,pink:2,
@@ -22,10 +22,20 @@ const names={
 };
 const hues={'robot-cafe':'#126b7e','curry-west':'#dca917','curry-east':'#dca917','mcd':'#b92c25','burger':'#aa4b24','soba':'#203d57','akiba-mall':'#20507a','remm':'#465e78','radio':'#987d1e','udx':'#426f8a','fsi':'#1d334d','arcade-a':'#a2367e','atre-west':'#327753','atre-east':'#327753'};
 const signIds=Object.keys(names), SIGN_START=32, SIGN_WIDTH=5;
-export const tileBounds=id=>{const x=(id%COLS)*TILE+PAD,y=Math.floor(id/COLS)*TILE+PAD;return {x,y,w:INNER,h:INNER,u0:(x+.5)/SIZE,v0:(y+.5)/SIZE,u1:(x+INNER-.5)/SIZE,v1:(y+INNER-.5)/SIZE}};
+// 駅精細版だけで使用する独自の駅・店舗案内板。旧350版の看板はそのまま。
+const stationSignNames={
+ 'atre-west':'ATRE AKIHABARA 1','atre-east':'ATRE AKIHABARA 2','remm':'AKIBA TOLIM / HOTEL',
+ 'bose':'AUDIO DIRECT 2F','station':'AKIHABARA STATION','akiba-tolim':'AKIBA TOLIM',
+ 'audio-tolim':'AUDIO DIRECT 2F','bose-tolim':'AUDIO DIRECT 2F'
+};
+const stationSignIds=Object.keys(stationSignNames), STATION_SIGN_START=272;
+const gateSignNames=['電気街改札 / ELECTRIC TOWN','中央改札 / CENTRAL','昭和通り改札 / SHOWA-DORI','アトレ1改札 / ATRE 1'];
+const GATE_SIGN_START=312;
+
+export const tileBounds=id=>{const x=(id%COLS)*TILE+PAD,y=Math.floor(id/COLS)*TILE+PAD;return {x,y,w:INNER,h:INNER,u0:(x+.5)/SIZE,v0:(y+.5)/HEIGHT,u1:(x+INNER-.5)/SIZE,v1:(y+INNER-.5)/HEIGHT}};
 export function faceUV(id){const t=tileBounds(id);return [[t.u1,t.v1],[t.u1,t.v0],[t.u0,t.v0],[t.u0,t.v1]]}
 export function createTextureAtlas(doc=document){
- const atlas=doc.createElement('canvas');atlas.width=atlas.height=SIZE;const ctx=atlas.getContext('2d');
+ const atlas=doc.createElement('canvas');atlas.width=SIZE;atlas.height=HEIGHT;const ctx=atlas.getContext('2d');
  const tile=doc.createElement('canvas');tile.width=tile.height=INNER;const t=tile.getContext('2d');
  function pack(id,source,sx=0,sy=0,sw=INNER,sh=INNER){
   const b=tileBounds(id);ctx.drawImage(source,sx,sy,sw,sh,b.x,b.y,INNER,INNER);
@@ -54,7 +64,15 @@ export function createTextureAtlas(doc=document){
   s.fillText(names[id],sign.width/2,INNER/2-2,sign.width-14);
   for(let j=0;j<SIGN_WIDTH;j++)pack(SIGN_START+i*SIGN_WIDTH+j,sign,j*INNER,0,INNER,INNER)
  }
- let loadedCount=0;
+ // 新マップの店舗用看板。大きい写真はアトラス後半の空きスロットへ。
+ for(let i=0;i<stationSignIds.length;i++){
+  const id=stationSignIds[i],base=id==='station'?'#285b74':/bose|audio/.test(id)?'#28333d':'#305c53';
+  s.fillStyle=base;s.fillRect(0,0,sign.width,INNER);s.fillStyle='#e7e9e8';s.fillRect(0,0,sign.width,4);s.fillRect(0,INNER-4,sign.width,4);
+  s.fillStyle='#fff';s.textAlign='center';s.textBaseline='middle';s.font='bold 24px sans-serif';s.fillText(stationSignNames[id],sign.width/2,INNER/2,sign.width-14);
+  for(let j=0;j<SIGN_WIDTH;j++)pack(STATION_SIGN_START+i*SIGN_WIDTH+j,sign,j*INNER,0,INNER,INNER)
+ }
+ for(let i=0;i<gateSignNames.length;i++){s.fillStyle='#1b563b';s.fillRect(0,0,sign.width,INNER);s.fillStyle='#a3cbab';s.fillRect(0,0,sign.width,3);s.fillRect(0,INNER-3,sign.width,3);s.fillStyle='#fff';s.textAlign='center';s.textBaseline='middle';s.font='bold 20px sans-serif';s.fillText(gateSignNames[i],sign.width/2,INNER/2,sign.width-12);for(let j=0;j<SIGN_WIDTH;j++)pack(GATE_SIGN_START+i*SIGN_WIDTH+j,sign,j*INNER,0,INNER,INNER)}
+ let loadedCount=0,stationRequested=false;
  // 素材シートは同じ公開フォルダに置き、外部サイト・外部APIへの通信を不要にする。
  function loadImage(url,onUpdate,start=1){
   const img=new Image();img.onload=()=>{for(let i=0;i<16;i++){const w=img.width/4,h=img.height/4;pack(start===17&&i===15?192:start+i,img,i%4*w+2,Math.floor(i/4)*h+2,w-4,h-4)}loadedCount++;onUpdate?.()};img.onerror=()=>onUpdate?.();img.src=url;
@@ -75,24 +93,51 @@ export function createTextureAtlas(doc=document){
    loadedCount++;onUpdate?.()
   };img.onerror=()=>onUpdate?.();img.src=url;
  }
- return {canvas:atlas,loadImage,loadFacades,get loaded(){return loadedCount===3},get loadedCount(){return loadedCount}}
+ // 新写真が取得できないときも既存の素材でゲームを続けられる。
+ const stationFallback=[4,2,2,11,5,14,13,192,12,9,10,24,11,7,16,5];
+ for(let i=0;i<16;i++){const b=tileBounds(stationFallback[i]);pack(256+i,atlas,b.x,b.y,b.w,b.h)}
+ function loadStation(url,onUpdate){if(stationRequested)return;stationRequested=true;loadImage(url,onUpdate,256)}
+ return {canvas:atlas,loadImage,loadFacades,loadStation,get loaded(){return loadedCount>=3},get loadedCount(){return loadedCount}}
 }
 // どの面に看板を貼るかは既存入口の方向と建物の座標から決める。
 // 看板は壁に描くため、当たり判定や入口の空間を侵食しない。
 export function textureDescriptors(def){
- const signs=new Map();for(const e of def.entries||[]){const a=def.landmarks.find(a=>a.id===e.id),idx=signIds.indexOf(e.id);if(!a||idx<0)continue;
+ const signs=new Map();signs.station=def.id==='akibaStation';signs.gates=signs.station?(def.stationGates||[]):[];for(const e of def.entries||[]){const a=def.landmarks.find(a=>a.id===e.id),idx=signIds.indexOf(e.id),stationIdx=signs.station?stationSignIds.indexOf(e.id):-1;if(!a||(idx<0&&stationIdx<0))continue;
   const normal=e.x<a.xmin?[-1,0,0]:e.x>a.xmax?[1,0,0]:e.z<a.zmin?[0,0,-1]:[0,0,1];
-  signs.set(e.id,{e,normal,idx});
+  signs.set(e.id,{e,normal,idx,signStart:stationIdx>=0?STATION_SIGN_START+stationIdx*SIGN_WIDTH:SIGN_START+idx*SIGN_WIDTH});
  }
  return signs;
 }
 export function surfaceTile(b,n,signs){
  const sign=signs.get(b.area);
  if(sign&&b.y%5===3&&n.every((v,i)=>v===sign.normal[i])){
-  const {e,idx}=sign,wall=n[0]?b.x===e.x||b.x===e.x-n[0]:b.z===e.z||b.z===e.z-n[2],along=n[0]?-(b.z-e.z)*n[0]:(b.x-e.x)*n[2];
+  const {e,signStart}=sign,wall=n[0]?b.x===e.x||b.x===e.x-n[0]:b.z===e.z||b.z===e.z-n[2],along=n[0]?-(b.z-e.z)*n[0]:(b.x-e.x)*n[2];
   if(wall&&b.area==='akiba-mall'&&b.y>=8&&Math.abs(along)===3)return {id:240+Math.floor(b.y/5)+1,tint:false};
-  if(wall&&Math.abs(along)<=2&&(b.y===3||(['akiba-mall','udx','fsi','remm','daibiru'].includes(b.area)&&b.y%10===3)))return {id:SIGN_START+idx*SIGN_WIDTH+along+2,tint:false};
+  if(wall&&Math.abs(along)<=2&&(b.y===3||(['akiba-mall','udx','fsi','remm','daibiru'].includes(b.area)&&b.y%10===3)))return {id:signStart+along+2,tint:false};
   if(wall&&b.y===3&&Math.abs(along)===3)return {id:/curry|mcd|burger|soba/.test(b.area)?252:/arcade|radio/.test(b.area)?251:250,tint:false};
+ }
+ // 日本の駅コンコースやアトレ内装は素材をローカルに分ける。
+ if(signs.station){
+  const m=b.material,a=b.area||'';
+  if(['gate','ticketGate','ticketgate','turnstile'].includes(m))return {id:n[1]===0?(n[0]===0?257:258):258,tint:false};
+  if(['ticket','ticketMachine','vending'].includes(m))return {id:n[1]===0?259:258,tint:false};
+  if(m==='stationSign'&&n[0]!==0){const g=signs.gates.findIndex(o=>o.x===b.x&&o.y+3===b.y);if(g>=0&&g<gateSignNames.length){const lanes=signs.gates[g].lanes,cz=Math.round((lanes[0].z+lanes.at(-1).z)/2),along=-(b.z-cz)*n[0];if(Math.abs(along)<=2)return {id:GATE_SIGN_START+g*SIGN_WIDTH+along+2,tint:false}}}
+  if(['stationSign','signBoard','signboard'].includes(m))return {id:2,tint:true};
+  if(m==='audioGlass')return {id:n[1]===0?268:2,tint:false};
+  if(['audio','audioDisplay','speaker','headphones'].includes(m)||/bose|audio-tolim/.test(a)&&['screen','black','dark'].includes(m))return {id:269,tint:false};
+  if(/station|railway|concourse|transfer|plaza/.test(a)){
+   if(['tile','floor','stationTile','plazaTile'].includes(m)&&n[1]===1)return {id:a.includes('plaza')?270:256,tint:false};
+   if(['glass','glassLight','glassBlue'].includes(m)&&n[1]===0)return {id:271,tint:false};
+   if(['stair','escalator'].includes(m)&&n[1]===1)return {id:262,tint:false};
+   if(['yellow','tactile'].includes(m)&&n[1]===1)return {id:263,tint:false};
+   if(['white','lit','ceiling'].includes(m)&&n[1]!==0)return {id:261,tint:false};
+  }
+  if(/atre/.test(a)&&n[1]===0){
+   if(['book1','book2','book3','book4','book','books'].includes(m))return {id:265,tint:false};
+   if(['sweets','food','cream'].includes(m))return {id:264,tint:false};
+   if(['hobby','toy','pink','purple'].includes(m))return {id:266,tint:false};
+   if(['grocery','snack','mint'].includes(m))return {id:267,tint:false};
+  }
  }
  if(n[1]===0&&sign&&['glass','glassLight'].includes(b.material)&&[b.x,b.y,b.z].every(Number.isFinite)){
   const floor=Math.floor(b.y/5),row=((b.y%5+5)%5),along=n[0]?-b.z*n[0]:b.x*n[2];
@@ -116,7 +161,7 @@ export function surfaceTile(b,n,signs){
  const id=materialTile[b.material];return id?{id,tint:tintMaterials.has(b.material)}:null
 }
 
-export function groundTexture(c,city=false){if(!c)return city?{id:25,tint:false}:null;const [r,g,b]=c;if(Math.abs(r-.22)<.012&&Math.abs(g-.25)<.012&&Math.abs(b-.29)<.012)return {id:3,tint:false};if(Math.abs(r-.65)<.012&&Math.abs(g-.68)<.012&&Math.abs(b-.7)<.012)return {id:25,tint:false};if(Math.abs(r-.66)<.012&&Math.abs(g-.7)<.012&&Math.abs(b-.73)<.012)return {id:25,tint:false};if(Math.abs(r-.84)<.012&&Math.abs(g-.84)<.012&&Math.abs(b-.80)<.012)return {id:4,tint:false};if(Math.abs(r-.75)<.012&&Math.abs(g-.77)<.012&&Math.abs(b-.79)<.012)return {id:16,tint:false};if(g>r+.12&&g>b+.12)return {id:city?25:26,tint:false};return null}
+export function groundTexture(c,city=false,stationGround=null){if(stationGround==='plaza')return {id:270,tint:false};if(stationGround==='concourse')return {id:c&&c[0]>.85&&c[1]>.6&&c[2]<.4?263:256,tint:false};if(!c)return city?{id:25,tint:false}:null;const [r,g,b]=c;if(Math.abs(r-.22)<.012&&Math.abs(g-.25)<.012&&Math.abs(b-.29)<.012)return {id:3,tint:false};if(Math.abs(r-.65)<.012&&Math.abs(g-.68)<.012&&Math.abs(b-.7)<.012)return {id:25,tint:false};if(Math.abs(r-.66)<.012&&Math.abs(g-.7)<.012&&Math.abs(b-.73)<.012)return {id:25,tint:false};if(Math.abs(r-.84)<.012&&Math.abs(g-.84)<.012&&Math.abs(b-.80)<.012)return {id:4,tint:false};if(Math.abs(r-.75)<.012&&Math.abs(g-.77)<.012&&Math.abs(b-.79)<.012)return {id:16,tint:false};if(g>r+.12&&g>b+.12)return {id:city?25:26,tint:false};return null}
 
 // 都市内の店先に連続した歩道の見た目を与える。同じ位置・高さの地面に貼るだけ。
 export function cityPaving(def){const a=new Uint8Array(350*350);for(const e of def.entries){const b=def.landmarks.find(q=>q.id===e.id);if(!b)continue;for(let x=Math.max(-175,b.xmin-10);x<=Math.min(174,b.xmax+10);x++)for(let z=Math.max(-175,b.zmin-10);z<=Math.min(174,b.zmax+10);z++)if(x<b.xmin||x>b.xmax||z<b.zmin||z>b.zmax)a[(z+175)*350+x+175]=1}return a}

@@ -3,7 +3,7 @@
 // entering rooms, and discovering a garden beyond a narrow lane. These are
 // general design ideas: this layout, building dimensions and palette are new.
 const MIN=-80,MAX=79,TOP=48,MAX_DEPTH=5;
-const blocks=new Map(),tints=new Map();
+const blocks=new Map(),tints=new Map(),stairTreads=new Map();
 const K=(x,y,z)=>x+'_'+y+'_'+z, XZ=(x,z)=>x+'_'+z;
 const C={
  granite:[.40,.42,.45], graniteLight:[.50,.50,.50], graniteDark:[.28,.32,.36],
@@ -134,7 +134,7 @@ function tileCanopy(x1,x2,z1,z2,y,a){
 }
 // Fill a single-level stair with full solid steps (no hidden thin collisions).
 function stair(x1,x2,z0,dz,y0,n,a,m='timberGold'){
- for(let i=0;i<n;i++)fill(x1,x2,y0,y0+i,z0+dz*i,z0+dz*i,m,a);
+ for(let i=0;i<n;i++){fill(x1,x2,y0,y0+i,z0+dz*i,z0+dz*i,m,a);for(let x=x1;x<=x2;x++){const k=K(x,y0+i,z0+dz*i);stairTreads.set(k,blocks.get(k))}}
 }
 // Keep: three reachable interior floors plus roof terrace. Each staircase has
 // a corresponding floor opening and a flat landing. The shrunk upper levels
@@ -352,5 +352,5 @@ const signs=Object.freeze([
 ]);
 export const CASTLE_MAP=Object.freeze({
  id:'castle',label:'城下町',blocks:Object.freeze([...blocks.values()]),landmarks:Object.freeze(landmarks),trampolines:Object.freeze(trampolines),
- riverCell,riverDepth:MAX_DEPTH,riverDepthAt,groundColor,signs,plots:Object.freeze(plots),approaches:Object.freeze(approaches),coinSpots:Object.freeze(coinSpots)
+ riverCell,riverDepth:MAX_DEPTH,riverDepthAt,stairsAt:(x,y,z)=>{const k=K(x,y,z);return stairTreads.has(k)&&stairTreads.get(k)===blocks.get(k)},groundColor,signs,plots:Object.freeze(plots),approaches:Object.freeze(approaches),coinSpots:Object.freeze(coinSpots)
 });

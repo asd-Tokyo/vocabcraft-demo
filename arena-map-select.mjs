@@ -1,11 +1,13 @@
 // A tournament stores only its immutable map ID, never a second copy of scenery.
 // Stock geometry is computed by the same modules on host and participants.
-import {CASTLE_MAP} from './castle-map.mjs?v=34akiba';
+import {CASTLE_MAP} from './castle-map.mjs?v=36station';
 import {AKIBA_MAP} from './akiba-map.mjs?v=34akiba';
 import {AKIBA_HD_MAP} from './akiba-hd-map.mjs?v=34akiba';
-const MAPS={castle:CASTLE_MAP,akiba:AKIBA_MAP,akibaHD:AKIBA_HD_MAP};
-export const MAP_OPTIONS=Object.freeze([{id:'normal',label:'通常マップ'},{id:'castle',label:'城下町マップ'},{id:'akiba',label:'秋葉原（旧160）',legacy:true},{id:'akibaHD',label:'秋葉原（高精細350）'}]);
+import {AKIBA_STATION_MAP} from './akiba-station-map.mjs?v=36station';
+const MAPS={akibaStation:AKIBA_STATION_MAP,castle:CASTLE_MAP,akiba:AKIBA_MAP,akibaHD:AKIBA_HD_MAP};
+export const MAP_OPTIONS=Object.freeze([{id:'normal',label:'通常マップ'},{id:'castle',label:'城下町マップ'},{id:'akiba',label:'秋葉原（旧160）',legacy:true},{id:'akibaHD',label:'秋葉原（従来350）',legacy:true},{id:'akibaStation',label:'秋葉原（駅・アトレ高精細350）'}]);
 export const mapId=g=>g?.worldVersion===2&&Object.hasOwn(MAPS,g?.mapId)?g.mapId:'normal';
+export const isAkibaWide=g=>['akibaHD','akibaStation'].includes(mapId(g));
 export const mapDefinition=g=>MAPS[mapId(g)]||null;
 export const mapLabel=g=>MAP_OPTIONS.find(m=>m.id===mapId(g)).label;
 export const validMapId=id=>id==='normal'||Object.hasOwn(MAPS,id);
@@ -39,11 +41,11 @@ export function mapExtraSpots(g){
  const points=[];
  const add=(x,z)=>{if(clear(x,z)&&points.every(p=>Math.hypot(p[0]-x,p[1]-z)>=7))points.push([x,z])};
  for(const [x,z] of m.approaches){for(let a=0;a<5;a++)for(let dx=-a;dx<=a;dx++)for(let dz=-a;dz<=a;dz++)if(Math.max(Math.abs(dx),Math.abs(dz))===a)add(Math.floor(x)+dx,Math.floor(z)+dz)}
- if(mapId(g)!=='akibaHD'||points.length<24)for(let x=limits.min+5;x<=limits.max-4;x+=5)for(let z=limits.min+5;z<=limits.max-4;z+=5){add(x,z);if(mapId(g)==='akibaHD'&&points.length>=36)break;}
+ if(!isAkibaWide(g)||points.length<24)for(let x=limits.min+5;x<=limits.max-4;x+=5)for(let z=limits.min+5;z<=limits.max-4;z+=5){add(x,z);if(isAkibaWide(g)&&points.length>=36)break;}
  if(points.length<8)throw Error('新規マップの空地が不足');
  let padPoints=points.slice(0,4),treasurePoints=points.slice(4,8);
  // In the wider map the two portals should make a meaningful long-distance connection.
- if(mapId(g)==='akibaHD'){let pair=[points[2],points[3]],far=-1;for(let i=0;i<points.length;i++)for(let j=i+1;j<points.length;j++){const a=points[i],b=points[j],d=(a[0]-b[0])**2+(a[1]-b[1])**2;if(d>far){far=d;pair=[a,b]}}const others=points.filter(p=>!pair.includes(p));padPoints=[...others.slice(0,2),...pair];treasurePoints=others.slice(2,6)}
+ if(isAkibaWide(g)){let pair=[points[2],points[3]],far=-1;for(let i=0;i<points.length;i++)for(let j=i+1;j<points.length;j++){const a=points[i],b=points[j],d=(a[0]-b[0])**2+(a[1]-b[1])**2;if(d>far){far=d;pair=[a,b]}}const others=points.filter(p=>!pair.includes(p));padPoints=[...others.slice(0,2),...pair];treasurePoints=others.slice(2,6)}
  cached={points,pads:padPoints.map(([x,z],i)=>({id:i<2?'jump'+i:'portal'+(i-2),x:x+.5,y:0,z:z+.5,kind:i<2?'jump':'portal'})),treasures:treasurePoints.map(([x,z])=>({x:x+.5,y:.82,z:z+.5}))};
  extrasCache.set(m,cached);return cached;
 }

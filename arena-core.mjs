@@ -1,10 +1,10 @@
-import {elevatorAction} from './arena-elevator.mjs?v=35texture';
-import {mapId,mapDefinition,mapPlot,mapExtraSpots,mapWaterDepth,mapCoinSpots,mapApproaches,validMapId,mapField,sameMap} from './arena-map-select.mjs?v=34akiba';
+import {elevatorAction} from './arena-elevator.mjs?v=36station';
+import {mapId,isAkibaWide,mapDefinition,mapPlot,mapExtraSpots,mapWaterDepth,mapCoinSpots,mapApproaches,validMapId,mapField,sameMap} from './arena-map-select.mjs?v=36station';
 import {chooseKnockback,flightActive} from './arena-motion.mjs?v=31';
-import {encountersInitial,tickEncounters,encounterAction,duelActive,duelFor,RULES,shopGuardActive,clearShopGuard} from './arena-encounters.mjs?v=34akiba';
+import {encountersInitial,tickEncounters,encounterAction,duelActive,duelFor,RULES,shopGuardActive,clearShopGuard} from './arena-encounters.mjs?v=36station';
 import {parseCSV,csvRows,grade,normalize,shuffle,escapeCSV} from './engine.mjs?v=31';
-import {SHOP,PADS,FIELD_CAP,active,distance,mineKind,expansionInitial,spawnLoot,tickExpansion,fieldAward,resetField,awardQuiz,lootPosition} from './arena-expansion.mjs?v=34akiba';
-import {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell,trampolineLaunch} from './arena-world.mjs?v=34akiba';
+import {SHOP,PADS,FIELD_CAP,active,distance,mineKind,expansionInitial,spawnLoot,tickExpansion,fieldAward,resetField,awardQuiz,lootPosition} from './arena-expansion.mjs?v=36station';
+import {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell,trampolineLaunch} from './arena-world.mjs?v=36station';
 export {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell};
 export const availablePads=g=>isNewWorld(g)?[...(mapExtraSpots(g)?.pads||PADS),...trampolines(g)]:PADS;
 export {duelActive,duelFor};
@@ -62,7 +62,7 @@ export function safeRespawn(holes,blocks,x,z,game=null){
 export function spawnCoins(generation,blocks={},random=Math.random,holes={},game=null){
  // 15 on jump platforms, remaining coins distributed in the open or atop
  // one-block-high player structures. Exactly 20 gold / 30 silver / 50 copper.
- const g=game||{blocks,holes},alt=mapDefinition(g),hd=mapId(g)==='akibaHD';
+ const g=game||{blocks,holes},alt=mapDefinition(g),hd=isAkibaWide(g);
  let slots=[],used=new Set();const slotKey=(x,y,z)=>alt?x+'_'+Math.floor(y)+'_'+z:x+'_'+z;const add=(x,y,z)=>{let k=slotKey(x,y,z);if(used.has(k))return false;used.add(k);slots.push({x,y,z});return true};
  // Supplied landmark/floor coins are only used if their support remains and room is clear.
  if(alt){
@@ -107,7 +107,7 @@ export function initialGame(members,now,settings){
  if(settings.expansion)for(const [uid,p] of Object.entries(players))Object.assign(p,{uid,expanded:true,fieldRound:0,streak:0,batchCorrect:0,questionCount:0,reviewQueue:[],effects:{}});
  if(settings.mapId!=null&&!validMapId(settings.mapId))throw Error('不明なマップ');
  const mapSettings={...settings,...(settings.mapId&&settings.mapId!=='normal'?{worldVersion:WORLD_VERSION}:{})};
- const game={...(settings.expansion?expansionInitial(now,mapSettings):{}),...([1,WORLD_VERSION].includes(mapSettings.worldVersion)?{worldVersion:mapSettings.worldVersion}:{}),...mapField(mapSettings),...(mapSettings.mapId==='akibaHD'?{liftEnabled:true}:{}),effectsEnabled:settings.effectsEnabled!==false,bgmEnabled:settings.bgmEnabled!==false,status:'playing',start:now,end:now+minutes*60000,batchSize,exploreMs,manualReturn,quizStartMode,rankMode,players,coins:{},generation:0,terrainRevision:0,blocks:{},holes:{}};game.coins=spawnCoins(0,game.blocks,Math.random,game.holes,game);const encounter=encountersInitial(now,settings);if(encounter)game.encounter=encounter;return game
+ const game={...(settings.expansion?expansionInitial(now,mapSettings):{}),...([1,WORLD_VERSION].includes(mapSettings.worldVersion)?{worldVersion:mapSettings.worldVersion}:{}),...mapField(mapSettings),...(isAkibaWide(mapSettings)?{liftEnabled:true}:{}),effectsEnabled:settings.effectsEnabled!==false,bgmEnabled:settings.bgmEnabled!==false,status:'playing',start:now,end:now+minutes*60000,batchSize,exploreMs,manualReturn,quizStartMode,rankMode,players,coins:{},generation:0,terrainRevision:0,blocks:{},holes:{}};game.coins=spawnCoins(0,game.blocks,Math.random,game.holes,game);const encounter=encountersInitial(now,settings);if(encounter)game.encounter=encounter;return game
 }
 const validId=s=>typeof s==='string'&&s.length>0&&s.length<=50;
 export function beginQuestion(game,uid,deck,at,step=1,previous=null){

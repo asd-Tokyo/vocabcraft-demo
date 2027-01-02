@@ -1,4 +1,4 @@
-import {mapDefinition,mapExtraSpots} from './arena-map-select.mjs?v=34akiba';
+import {mapDefinition,mapExtraSpots} from './arena-map-select.mjs?v=36station';
 // Arena 3.0: authoritative expansion rules, no client writes to rewards.
 export const SHOP={speed:{name:'スピードブーツ',cost:8,ms:8000,icon:'⚡'},jump:{name:'ジャンプブーツ',cost:10,ms:10000,icon:'⬆'},magnet:{name:'コイン磁石',cost:12,ms:8000,icon:'🧲'},radar:{name:'宝箱レーダー',cost:6,ms:10000,icon:'📡'},shield:{name:'シールド',cost:10,ms:15000,icon:'🛡'},double:{name:'ダブルコイン',cost:15,ms:10000,icon:'✦'},slow:{name:'スロー',cost:12,ms:5000,icon:'🐢',attack:true},smoke:{name:'スモーク',cost:14,ms:5000,icon:'☁',attack:true},ice:{name:'アイス',cost:12,ms:5000,icon:'❄',attack:true},barrier:{name:'バリア',cost:12,ms:5000,icon:'▦',attack:true},repair:{name:'リペア',cost:8,ms:0,icon:'🔧',attack:true}};
 export const PADS=[{id:'jump0',x:-20.5,y:1,z:-20.5,kind:'jump'},{id:'jump1',x:20.5,y:1,z:19.5,kind:'jump'},{id:'portal0',x:-10.5,y:1,z:-20.5,kind:'portal'},{id:'portal1',x:10.5,y:1,z:19.5,kind:'portal'}];

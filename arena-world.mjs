@@ -1,4 +1,4 @@
-import {mapDefinition,mapBlock,mapWaterDepth,mapBounds} from './arena-map-select.mjs?v=34akiba';
+import {mapDefinition,mapBlock,mapWaterDepth,mapBounds} from './arena-map-select.mjs?v=36station';
 // Arena 3.1 – deterministic, editable public landmarks. Only removal tombstones
 // and player-added blocks are transmitted; the stock map is generated locally.
 export const WORLD_VERSION=2;

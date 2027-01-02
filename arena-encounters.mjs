@@ -1,4 +1,4 @@
-import {mapExtraSpots} from './arena-map-select.mjs?v=34akiba';
+import {mapExtraSpots} from './arena-map-select.mjs?v=36station';
 import {flightActive,KNOCKBACK_MS} from './arena-motion.mjs?v=31';
 // Arena 3.7 — host-authoritative encounter events. No additional Firebase paths
 // or client-writable game state. Existing pick/answer request channels are reused.
